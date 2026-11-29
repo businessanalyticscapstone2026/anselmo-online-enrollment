@@ -8,23 +8,6 @@ export type ActivityLog = {
 };
 
 /**
- * Returns today's date in Asia/Manila (Philippines) timezone formatted as YYYY-MM-DD.
- */
-export function getManilaToday(): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Manila",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-    return parts; // YYYY-MM-DD format
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
-
-/**
  * Formats an ISO date string into readable Philippine time (Asia/Manila).
  * e.g., "Nov 6, 2026, 02:30 PM"
  */

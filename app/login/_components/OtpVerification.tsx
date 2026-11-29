@@ -264,11 +264,6 @@ export function OtpVerification({
           Use a different account
         </button>
       </div>
-
-      <p className="mt-5 text-center text-xs leading-5 text-emerald-800">
-        The code expires shortly and can only be used once. School staff will
-        never ask you to share it.
-      </p>
     </div>
   );
 }

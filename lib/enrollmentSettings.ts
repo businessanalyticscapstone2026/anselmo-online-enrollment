@@ -121,26 +121,6 @@ export function formatManilaDateTime(
   }).format(parsed);
 }
 
-export function formatManilaTimestamp(
-  value: string | null | undefined
-): string {
-  if (!value) return "Not available";
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-
-  return new Intl.DateTimeFormat("en-PH", {
-    timeZone: PHILIPPINE_TIME_ZONE,
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  }).format(parsed);
-}
-
 export function evaluateEnrollmentAvailability(
   settings: EnrollmentSettings | null | undefined,
   now: Date = new Date()

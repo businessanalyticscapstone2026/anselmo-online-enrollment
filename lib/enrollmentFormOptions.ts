@@ -39,4 +39,3 @@ export const DISTANCE_LEARNING_MODALITIES = [
   "Radio-Based Television",
 ] as const;
 
-export const SEMESTER_OPTIONS = ["1st", "2nd"] as const;

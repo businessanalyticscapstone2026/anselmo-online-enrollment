@@ -754,3 +754,131 @@ DROP TRIGGER IF EXISTS enforce_enrollment_window ON public.student_applications;
 CREATE TRIGGER enforce_enrollment_window
   BEFORE INSERT ON public.student_applications
   FOR EACH ROW EXECUTE FUNCTION public.enforce_enrollment_window();
+
+-- 13. Staff/admin sign-in security (service-role only).
+-- These tables back the email OTP, the once-per-Manila-day pass and the
+-- new-device email challenge. They are part of the canonical schema so a fresh
+-- database can never silently skip verification because a table is missing.
+
+CREATE TABLE IF NOT EXISTS public.login_otp_challenges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  area text NOT NULL CHECK (area IN ('staff', 'admin')),
+  code_hash text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  consumed_at timestamptz,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS login_otp_challenges_lookup_idx
+  ON public.login_otp_challenges (user_id, area, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.login_daily_passes (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  area text NOT NULL CHECK (area IN ('staff', 'admin')),
+  pass_date date NOT NULL,
+  email_verified_at timestamptz,
+  totp_verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, area, pass_date)
+);
+
+CREATE INDEX IF NOT EXISTS login_daily_passes_date_idx
+  ON public.login_daily_passes (pass_date);
+
+CREATE TABLE IF NOT EXISTS public.trusted_login_devices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  area text NOT NULL CHECK (area IN ('staff', 'admin')),
+  device_hash text NOT NULL,
+  user_agent text,
+  ip_address text,
+  first_seen timestamptz NOT NULL DEFAULT now(),
+  last_seen timestamptz NOT NULL DEFAULT now(),
+  trusted_until timestamptz NOT NULL,
+  UNIQUE (user_id, area, device_hash)
+);
+
+CREATE INDEX IF NOT EXISTS trusted_login_devices_lookup_idx
+  ON public.trusted_login_devices (user_id, area, device_hash);
+
+CREATE TABLE IF NOT EXISTS public.device_verification_challenges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  area text NOT NULL CHECK (area IN ('staff', 'admin')),
+  device_hash text NOT NULL,
+  code_hash text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  consumed_at timestamptz,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS device_verification_challenges_lookup_idx
+  ON public.device_verification_challenges (user_id, area, device_hash, created_at DESC);
+
+ALTER TABLE public.login_otp_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.login_daily_passes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.trusted_login_devices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.device_verification_challenges ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.login_otp_challenges FROM anon, authenticated;
+REVOKE ALL ON TABLE public.login_daily_passes FROM anon, authenticated;
+REVOKE ALL ON TABLE public.trusted_login_devices FROM anon, authenticated;
+REVOKE ALL ON TABLE public.device_verification_challenges FROM anon, authenticated;
+
+GRANT ALL ON TABLE public.login_otp_challenges TO service_role;
+GRANT ALL ON TABLE public.login_daily_passes TO service_role;
+GRANT ALL ON TABLE public.trusted_login_devices TO service_role;
+GRANT ALL ON TABLE public.device_verification_challenges TO service_role;
+
+CREATE OR REPLACE FUNCTION public.cleanup_expired_login_otp_challenges()
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  DELETE FROM public.login_otp_challenges
+  WHERE created_at < now() - interval '2 days';
+$$;
+
+CREATE OR REPLACE FUNCTION public.cleanup_expired_login_daily_passes()
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  DELETE FROM public.login_daily_passes
+  WHERE pass_date < ((now() AT TIME ZONE 'Asia/Manila')::date - 7);
+$$;
+
+CREATE OR REPLACE FUNCTION public.cleanup_expired_device_challenges()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  deleted_count integer;
+BEGIN
+  DELETE FROM public.device_verification_challenges
+  WHERE expires_at < now() - interval '1 day'
+     OR (consumed_at IS NOT NULL AND consumed_at < now() - interval '1 day');
+
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  RETURN deleted_count;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.cleanup_expired_login_otp_challenges() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.cleanup_expired_login_daily_passes() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.cleanup_expired_device_challenges() FROM PUBLIC;
+
+GRANT EXECUTE ON FUNCTION public.cleanup_expired_login_otp_challenges() TO service_role;
+GRANT EXECUTE ON FUNCTION public.cleanup_expired_login_daily_passes() TO service_role;
+GRANT EXECUTE ON FUNCTION public.cleanup_expired_device_challenges() TO service_role;
+
+NOTIFY pgrst, 'reload schema';

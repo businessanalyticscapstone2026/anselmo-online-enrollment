@@ -49,10 +49,6 @@ export function isFinalEnrollmentStatus(value: unknown): boolean {
   return status === "enrolled" || status === "rejected";
 }
 
-export function isDeniedEnrollmentStatus(value: unknown): boolean {
-  return normalizeEnrollmentStatus(value) === "denied";
-}
-
 export function getEnrollmentStatusLabel(value: unknown): string {
   return STATUS_LABELS[normalizeEnrollmentStatus(value)];
 }

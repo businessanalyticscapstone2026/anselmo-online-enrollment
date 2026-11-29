@@ -104,6 +104,14 @@ export async function POST(request: NextRequest) {
             500
           );
 
+    if (error instanceof DeviceError && error.status !== 500) {
+      await logAuthActivity({
+        userType: area,
+        userEmail: email,
+        action: "device_verification_failed",
+      });
+    }
+
     return NextResponse.json(
       {
         success: false,

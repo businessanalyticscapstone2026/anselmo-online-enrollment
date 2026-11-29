@@ -1,10 +1,5 @@
-import {
-  getProfileRole,
-  getServiceClient,
-  resolveRequestUser,
-} from "@/lib/auth/mfa";
+import { getServiceClient } from "@/lib/auth/mfa";
 import { isAdminRole, isStaffRole, isStudentRole } from "@/lib/auth/roles";
-import { getClientIp } from "@/lib/requestIp";
 
 export type ActivityUserType = "Student" | "Staff" | "Admin" | "User";
 
@@ -44,8 +39,7 @@ function isMissingColumn(
  * log is never blocked by RLS. Logging is best-effort and never throws.
  *
  * The live schema stores the IP in ip_address. The details fallback keeps
- * logging working on databases that have not run simplify_activity_logs.sql
- * yet.
+ * logging working on databases that still use the older schema.
  */
 export async function logActivity(params: {
   userType: ActivityUserType | string;
@@ -99,47 +93,4 @@ export async function logActivity(params: {
   }
 }
 
-/**
- * Resolves the caller from the request (bearer token or cookie session), then
- * records the action with identity derived server-side. If no session exists
- * and an explicit email was supplied (e.g. a guest action), that email is used.
- */
-export async function logRequestActivity(
-  request: Request,
-  params: {
-    action: string;
-    details?: Record<string, unknown>;
-    userType?: ActivityUserType | string;
-    userEmail?: string;
-  }
-): Promise<boolean> {
-  const user = await resolveRequestUser(request);
 
-  if (!user) {
-    if (!params.userEmail) return false;
-
-    return logActivity({
-      userType: params.userType || "User",
-      userEmail: params.userEmail,
-      action: params.action,
-      details: {
-        ip: getClientIp(request) || null,
-        ...params.details,
-      },
-    });
-  }
-
-  const role = await getProfileRole(user.id);
-
-  return logActivity({
-    userType: params.userType || userTypeForRole(role),
-    userEmail: user.email || params.userEmail || "",
-    action: params.action,
-    details: {
-      userId: user.id,
-      role: role || null,
-      ip: getClientIp(request) || null,
-      ...params.details,
-    },
-  });
-}

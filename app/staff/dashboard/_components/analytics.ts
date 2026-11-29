@@ -378,26 +378,6 @@ export function hasRequirements(record: ApplicationRecord): boolean {
   );
 }
 
-export function hasIpCommunity(record: ApplicationRecord): boolean {
-  const details = asRecord(record.student_details);
-  return Boolean(
-    readText(record, ["ip_community_type"]) ||
-      readText(details, ["ip_community_type"])
-  );
-}
-
-export function hasFourPs(record: ApplicationRecord): boolean {
-  const details = asRecord(record.student_details);
-  return Boolean(
-    readText(record, ["four_ps_household_id"]) ||
-      readText(details, ["four_ps_household_id"])
-  );
-}
-
-export function hasSpecialNeeds(record: ApplicationRecord): boolean {
-  return record.special_needs_program === true;
-}
-
 export function hasPwdId(record: ApplicationRecord): boolean {
   return record.has_pwd_id === true;
 }

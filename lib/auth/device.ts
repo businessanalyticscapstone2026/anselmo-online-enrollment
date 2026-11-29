@@ -116,11 +116,22 @@ function safeEqual(left: string, right: string): boolean {
 
 export type DeviceCheckResult = {
   trusted: boolean;
-  skipped?: boolean;
   email: string;
   retryAfterSeconds?: number;
   expiresInSeconds?: number;
 };
+
+/**
+ * A missing device table must never be treated as "trusted": that would let a
+ * brand-new device skip verification entirely. Fail closed with an actionable
+ * message instead.
+ */
+function deviceNotConfiguredError(): DeviceError {
+  return new DeviceError(
+    "New-device verification is not set up yet. Ask the ICT administrator to apply the device verification database migration.",
+    500
+  );
+}
 
 export async function checkDevice(params: {
   userId: string;
@@ -152,7 +163,7 @@ export async function checkDevice(params: {
 
   if (trustedError) {
     if (isMissingTableError(trustedError)) {
-      return { trusted: true, skipped: true, email: params.email };
+      throw deviceNotConfiguredError();
     }
 
     throw new DeviceError(
@@ -192,7 +203,7 @@ export async function checkDevice(params: {
 
   if (recentError) {
     if (isMissingTableError(recentError)) {
-      return { trusted: true, skipped: true, email: params.email };
+      throw deviceNotConfiguredError();
     }
 
     throw new DeviceError(
@@ -244,7 +255,7 @@ export async function checkDevice(params: {
 
   if (insertError) {
     if (isMissingTableError(insertError)) {
-      return { trusted: true, skipped: true, email: params.email };
+      throw deviceNotConfiguredError();
     }
 
     throw new DeviceError(
@@ -276,7 +287,7 @@ export async function verifyDevice(params: {
   code: string;
   userAgent: string;
   ipAddress: string;
-}): Promise<{ trusted: true; skipped?: boolean }> {
+}): Promise<{ trusted: true }> {
   const supabase = getServiceClient();
 
   if (!supabase) {
@@ -303,7 +314,7 @@ export async function verifyDevice(params: {
 
   if (error) {
     if (isMissingTableError(error)) {
-      return { trusted: true, skipped: true };
+      throw deviceNotConfiguredError();
     }
 
     throw new DeviceError(
@@ -386,7 +397,7 @@ export async function verifyDevice(params: {
 
   if (trustError) {
     if (isMissingTableError(trustError)) {
-      return { trusted: true, skipped: true };
+      throw deviceNotConfiguredError();
     }
 
     throw new DeviceError(

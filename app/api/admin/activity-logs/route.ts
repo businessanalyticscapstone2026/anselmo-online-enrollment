@@ -87,7 +87,7 @@ export async function GET(request: Request) {
       .limit(200);
 
     if (current.error && isMissingColumnError(current.error, "ip_address")) {
-      // Fallback for databases that have not run simplify_activity_logs.sql.
+      // Fallback for databases that still use the older activity_logs schema.
       const legacy = await supabase
         .from("activity_logs")
         .select("id, created_at, user_type, user_email, action, details")

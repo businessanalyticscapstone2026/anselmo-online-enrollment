@@ -44,10 +44,6 @@ export function portalAreaForRole(role: unknown): LoginArea | null {
   return null;
 }
 
-export function loginPathForArea(area: PortalArea): string {
-  return `/login?area=${area}`;
-}
-
 export function loginPathForAreaWithError(
   area: PortalArea,
   error: "session" | "unauthorized" | "mfa"

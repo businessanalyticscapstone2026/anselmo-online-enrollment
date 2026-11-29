@@ -25,11 +25,7 @@ const ADMIN_HOME = "/admin";
 const ADMIN_SECURITY = "/admin/security";
 const STAFF_HOME = "/staff/dashboard";
 const ADMIN_RECOVERY = ["/admin/forgot-password", "/admin/reset-password"];
-const STAFF_PUBLIC = [
-  "/staff/login",
-  "/staff/forgot-password",
-  "/staff/reset-password",
-];
+const STAFF_PUBLIC = ["/staff/forgot-password", "/staff/reset-password"];
 
 function redirectWithCookies(
   request: NextRequest,
@@ -87,9 +83,7 @@ export async function proxy(request: NextRequest) {
   // stays reachable so it can display the closed announcement, and the unified
   // login page is never touched here.
   const isEnrollmentFlow =
-    pathname.startsWith("/enroll/") ||
-    pathname === "/form" ||
-    pathname === "/requirements";
+    pathname.startsWith("/enroll/") || pathname === "/form";
 
   if (isEnrollmentFlow) {
     const enrollmentSupabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -338,10 +332,8 @@ export const config = {
     "/staff/:path*",
     "/student/:path*",
     "/enroll/cluster",
-    "/enroll/form",
     "/enroll/requirements",
     "/enroll/account",
     "/form",
-    "/requirements",
   ],
 };

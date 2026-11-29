@@ -1,6 +1,5 @@
 import {
   getCanonicalCluster,
-  getTrackLabel,
   isValidClusterForTrack,
   normalizeTrack,
 } from "@/lib/clusters";
@@ -10,8 +9,6 @@ type JsonRecord = Record<string, unknown>;
 export const WALK_IN_GRADE_LEVELS = ["Grade 11", "Grade 12"] as const;
 
 export const WALK_IN_SEX_OPTIONS = ["Male", "Female"] as const;
-
-export const WALK_IN_STATUSES = ["pending", "enrolled", "denied"] as const;
 
 export type WalkInAddress = {
   houseNo: string;
@@ -379,14 +376,6 @@ function guardianHasAnyValue(guardian: WalkInGuardian): boolean {
   );
 }
 
-function guardianIsComplete(guardian: WalkInGuardian): boolean {
-  return Boolean(
-    guardian.lastName &&
-      guardian.firstName &&
-      /^\d{11}$/.test(guardian.contactNumber)
-  );
-}
-
 export function validateWalkInInput(
   input: WalkInInput
 ): Record<string, string> {
@@ -540,10 +529,6 @@ export function validateWalkInInput(
   }
 
   return errors;
-}
-
-export function guardianComplete(guardian: WalkInGuardian): boolean {
-  return guardianIsComplete(guardian);
 }
 
 export function buildWalkInInsertRow(
@@ -896,6 +881,3 @@ export function walkInRequirementLinks(
     .filter((entry) => Boolean(entry.url));
 }
 
-export function walkInTrackLabel(track: unknown): string {
-  return getTrackLabel(track);
-}
