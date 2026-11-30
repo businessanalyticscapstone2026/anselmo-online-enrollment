@@ -93,11 +93,14 @@ function LoginContent() {
     if (!element) return;
 
     const RECAPTCHA_WIDTH = 304;
+    const MAX_RECAPTCHA_SCALE = 0.9;
 
     const observer = new ResizeObserver(() => {
       const available = element.clientWidth;
       if (available > 0) {
-        setCaptchaScale(Math.min(1, available / RECAPTCHA_WIDTH));
+        setCaptchaScale(
+          Math.min(MAX_RECAPTCHA_SCALE, available / RECAPTCHA_WIDTH)
+        );
       }
     });
 
@@ -572,9 +575,9 @@ function LoginContent() {
 
       <div className="relative z-10 flex min-h-screen flex-col">
         <header className="sticky top-0 z-50 w-full border-b border-emerald-800/70 bg-[#0b3d2e]/75 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-4">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-4 sm:px-8 lg:py-2.5">
             <Link href="/" className="group flex min-w-0 items-center gap-3.5">
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-md ring-2 ring-yellow-400/60 ring-offset-2 ring-offset-[#0b3d2e] transition-transform group-hover:scale-105">
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-md ring-2 ring-yellow-400/60 ring-offset-2 ring-offset-[#0b3d2e] transition-transform group-hover:scale-105 sm:h-12 sm:w-12 lg:h-10 lg:w-10">
                 <Image
                   src="/school-logo-trimmed.png"
                   alt="AASMNHS School Logo"
@@ -586,10 +589,10 @@ function LoginContent() {
               </div>
 
               <div className="min-w-0">
-                <p className="truncate text-base font-bold tracking-wide text-white">
+                <p className="truncate text-base font-bold tracking-wide text-white sm:text-lg lg:text-base">
                   AASMNHS
                 </p>
-                <p className="truncate text-xs font-medium text-emerald-200">
+                <p className="truncate text-xs font-medium text-emerald-200 sm:text-sm lg:text-xs">
                   Online Enrollment System
                 </p>
               </div>
@@ -597,32 +600,34 @@ function LoginContent() {
 
             <Link
               href="/"
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-900/40 px-3 py-2 text-[11px] font-semibold text-emerald-100 backdrop-blur-sm transition-all duration-200 hover:border-yellow-400/60 hover:bg-yellow-400 hover:text-[#052e1c] sm:px-4 sm:text-xs"
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-900/40 px-3 py-2 text-[11px] font-semibold text-emerald-100 backdrop-blur-sm transition-all duration-200 hover:border-yellow-400/60 hover:bg-yellow-400 hover:text-[#052e1c] sm:px-4 sm:text-sm lg:text-xs"
             >
               <span>Back to Home</span>
             </Link>
           </div>
         </header>
 
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-8 sm:max-w-lg sm:px-8 sm:py-6 lg:max-w-md lg:px-6 lg:py-3">
           <section
             key={stage}
-            className="rounded-2xl border border-emerald-700/60 bg-white p-7 text-[#06281b] shadow-2xl animate-fade-in-up sm:p-8"
+            className="rounded-2xl border border-emerald-700/60 bg-white p-7 text-[#06281b] shadow-2xl animate-fade-in-up sm:rounded-3xl sm:p-9 lg:rounded-2xl lg:p-6"
           >
             {stage === "credentials" && (
               <>
                 <div className="mb-6 text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-amber-50">
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-amber-50 sm:h-14 sm:w-14 lg:mb-2 lg:h-10 lg:w-10">
                     <ShieldCheck className="text-emerald-700" />
                   </div>
 
-                  <h1 className="text-2xl font-extrabold">Welcome Back</h1>
+                  <h1 className="text-2xl font-extrabold sm:text-3xl lg:text-xl">
+                    Welcome Back
+                  </h1>
                 </div>
 
                 {error && (
                   <div
                     role="alert"
-                    className="mt-5 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                    className="mt-5 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 sm:p-4 sm:text-sm lg:mt-3 lg:p-2.5 lg:text-xs"
                   >
                     <AlertCircle size={16} className="shrink-0" />
                     <span>{error}</span>
@@ -631,10 +636,10 @@ function LoginContent() {
 
                 <form
                   onSubmit={handleCredentialsSubmit}
-                  className="mt-5 space-y-4"
+                  className="mt-5 space-y-4 sm:mt-6 sm:space-y-5 lg:mt-4 lg:space-y-3"
                 >
                   <label className="block">
-                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-600">
+                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-600 sm:text-sm lg:text-xs">
                       Email Address
                     </span>
 
@@ -657,13 +662,13 @@ function LoginContent() {
                           }
                         }}
                         placeholder="you@example.com"
-                        className="w-full rounded-lg border border-emerald-200 bg-white py-3 pl-10 pr-3 text-sm text-emerald-950 outline-none placeholder:text-emerald-800 focus:border-emerald-200"
+                        className="w-full rounded-lg border border-emerald-200 bg-white py-3 pl-10 pr-3 text-sm text-emerald-950 outline-none placeholder:text-emerald-800 focus:border-emerald-200 sm:py-3.5 sm:text-base lg:py-2.5 lg:text-sm"
                       />
                     </span>
                   </label>
 
                   <label className="block">
-                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-600">
+                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-600 sm:text-sm lg:text-xs">
                       Password
                     </span>
 
@@ -680,7 +685,7 @@ function LoginContent() {
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                         placeholder="Enter your password"
-                        className="w-full rounded-lg border border-emerald-200 bg-white py-3 pl-10 pr-11 text-sm text-emerald-950 outline-none placeholder:text-emerald-800 focus:border-emerald-200"
+                        className="w-full rounded-lg border border-emerald-200 bg-white py-3 pl-10 pr-11 text-sm text-emerald-950 outline-none placeholder:text-emerald-800 focus:border-emerald-200 sm:py-3.5 sm:text-base lg:py-2.5 lg:text-sm"
                       />
 
                       <button
@@ -700,7 +705,7 @@ function LoginContent() {
                     <div className="-mt-1 flex justify-end">
                       <Link
                         href={forgotPasswordHref}
-                        className="text-xs font-semibold text-emerald-700 transition hover:text-emerald-700 hover:underline"
+                        className="text-xs font-semibold text-emerald-700 transition hover:text-emerald-700 hover:underline sm:text-sm lg:text-xs"
                       >
                         Forgot Password?
                       </Link>
@@ -710,7 +715,7 @@ function LoginContent() {
                   {recaptchaSiteKey && captchaMounted && (
                     <div
                       ref={captchaBoxRef}
-                      className="relative flex min-h-[78px] w-full items-center justify-center rounded-lg"
+                      className="relative flex min-h-[70px] w-full items-center justify-center rounded-lg"
                       aria-label="reCAPTCHA verification"
                     >
                       <div
@@ -762,7 +767,7 @@ function LoginContent() {
                     disabled={
                       loading || (captchaRequired && !captchaToken)
                     }
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-300 py-3.5 text-sm font-extrabold text-emerald-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-300 py-3.5 text-sm font-extrabold text-emerald-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60 sm:py-4 sm:text-base lg:py-3 lg:text-sm"
                   >
                     {loading ? (
                       <>
@@ -775,7 +780,7 @@ function LoginContent() {
                   </button>
                 </form>
 
-                <p className="mt-5 text-center text-xs leading-5 text-emerald-800">
+                <p className="mt-5 text-center text-xs leading-5 text-emerald-800 sm:text-sm lg:mt-4 lg:text-xs">
                   New student?{" "}
                   <Link
                     href="/enroll"
@@ -817,7 +822,7 @@ function LoginContent() {
           </section>
         </div>
 
-        <footer className="border-t border-emerald-800 bg-[#0b3d2e]/60 px-6 py-4 text-center text-xs text-emerald-200">
+        <footer className="border-t border-emerald-800 bg-[#0b3d2e]/60 px-6 py-4 text-center text-xs text-emerald-200 sm:px-8 sm:text-sm lg:py-2.5 lg:text-xs">
           © {new Date().getFullYear()} Capstone Project - BatStateU Mabini Campus
         </footer>
       </div>

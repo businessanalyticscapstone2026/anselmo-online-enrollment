@@ -1,6 +1,6 @@
 import { requireStudentAccess } from "@/lib/auth/server";
 import { getStudentDashboardData } from "@/lib/studentDashboardData";
-import StudentDashboardView from "./StudentDashboardView";
+import StudentDashboardView from "./_components/StudentDashboardView";
 
 export const dynamic = "force-dynamic";
 

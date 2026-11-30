@@ -126,20 +126,22 @@ export function TotpVerification({
 
   return (
     <div>
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-amber-50">
+      <div className="mb-6 text-center lg:mb-4">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-amber-50 sm:h-14 sm:w-14 lg:mb-2 lg:h-10 lg:w-10">
           <Smartphone className="text-emerald-700" />
         </div>
 
-        <h1 className="text-2xl font-extrabold">{title}</h1>
+        <h1 className="text-2xl font-extrabold sm:text-3xl lg:text-xl">{title}</h1>
 
-        <p className="mt-2 text-sm text-emerald-900">{description}</p>
+        <p className="mt-2 text-sm text-emerald-900 sm:text-base lg:text-sm">
+          {description}
+        </p>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
         >
           <AlertCircle size={16} className="shrink-0" />
           <span>{error}</span>
@@ -152,9 +154,9 @@ export function TotpVerification({
           Preparing authenticator challenge...
         </div>
       ) : (
-        <form onSubmit={verify} className="space-y-4">
+        <form onSubmit={verify} className="space-y-4 sm:space-y-5 lg:space-y-3">
           <label className="block">
-            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-600">
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-emerald-600 sm:text-sm lg:text-xs">
               Authenticator Code
             </span>
 
@@ -169,26 +171,26 @@ export function TotpVerification({
                 setCode(event.target.value.replace(/\D+/g, "").slice(0, 6))
               }
               placeholder="000000"
-              className="w-full rounded-lg border border-emerald-200 bg-white py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-emerald-950 outline-none placeholder:text-emerald-700 focus:border-emerald-200"
+              className="w-full rounded-lg border border-emerald-200 bg-white py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-emerald-950 outline-none placeholder:text-emerald-700 focus:border-emerald-200 sm:py-4 sm:text-3xl lg:py-3 lg:text-2xl"
             />
           </label>
 
           <button
             type="submit"
             disabled={verifying || loading || !challengeId}
-            className="w-full rounded-lg bg-yellow-300 py-3.5 text-sm font-extrabold text-emerald-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-yellow-300 py-3.5 text-sm font-extrabold text-emerald-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60 sm:py-4 sm:text-base lg:py-3 lg:text-sm"
           >
             {verifying ? "Verifying..." : submitLabel}
           </button>
         </form>
       )}
 
-      <div className="mt-4 flex flex-col items-center gap-2 text-center">
+      <div className="mt-4 flex flex-col items-center gap-2 text-center lg:mt-3">
         <button
           type="button"
           onClick={onBack}
           disabled={verifying}
-          className="text-xs font-semibold text-emerald-800 underline-offset-4 hover:text-emerald-950 hover:underline disabled:opacity-60"
+          className="text-xs font-semibold text-emerald-800 underline-offset-4 hover:text-emerald-950 hover:underline disabled:opacity-60 sm:text-sm lg:text-xs"
         >
           {backLabel}
         </button>

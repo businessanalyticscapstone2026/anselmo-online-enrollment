@@ -584,9 +584,9 @@ export default function StaffDashboardPage() {
       </div>
 
       {/* Existing application status chart and cluster bar graph */}
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* Application Status */}
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6 lg:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold">Application Status</h2>
@@ -594,19 +594,15 @@ export default function StaffDashboardPage() {
                 Distribution of student applications
               </p>
             </div>
-
-            <span className="rounded-full border border-emerald-200 px-3 py-1 text-[10px] text-emerald-700">
-              Live data
-            </span>
           </div>
 
-          <div className="mt-6 flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-center sm:justify-center">
+          <div className="mt-6 flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-center sm:justify-center lg:mt-4 lg:gap-5">
             <div
-              className="relative mx-auto h-44 w-44 shrink-0 rounded-full sm:h-48 sm:w-48"
+              className="relative mx-auto h-44 w-44 shrink-0 rounded-full sm:h-48 sm:w-48 lg:h-40 lg:w-40"
               style={{ background: loading ? "#d1fae5" : statusPie }}
             >
-              <div className="absolute inset-7 flex flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50">
-                <span className="text-3xl font-extrabold">
+              <div className="absolute inset-7 flex flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 lg:inset-6">
+                <span className="text-3xl font-extrabold lg:text-2xl">
                   {loading ? "—" : total}
                 </span>
                 <span className="mt-1 text-center text-[10px] text-emerald-900">
@@ -615,7 +611,7 @@ export default function StaffDashboardPage() {
               </div>
             </div>
 
-            <div className="w-full max-w-sm space-y-4">
+            <div className="w-full max-w-sm space-y-4 lg:max-w-none lg:space-y-3">
               {[
                 {
                   label: "Pending",
@@ -649,11 +645,11 @@ export default function StaffDashboardPage() {
           </div>
 
           {!loading && (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4">
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4 lg:mt-4 lg:p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                 Prescriptive Analytics Report
               </p>
-              <p className="mt-2 text-sm leading-6 text-emerald-900">
+              <p className="mt-2 text-sm leading-6 text-emerald-900 lg:mt-1 lg:text-xs lg:leading-5">
                 {total === 0
                   ? "No applications recorded yet. Promote the enrollment schedule and monitor incoming submissions to plan staffing and sectioning early."
                   : pending >= Math.max(enrolled, denied)
@@ -667,7 +663,7 @@ export default function StaffDashboardPage() {
         </section>
 
         {/* Applications by Cluster - Bar Graph */}
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6 lg:p-5">
           <div className="flex items-center gap-3">
             <Layers3 size={21} className="text-emerald-700" />
             <div>
@@ -681,13 +677,13 @@ export default function StaffDashboardPage() {
           </div>
 
           {loading ? (
-            <p className="mt-7 animate-pulse-soft text-sm text-emerald-800">
+            <p className="mt-7 animate-pulse-soft text-sm text-emerald-800 lg:mt-5">
               Loading cluster data...
             </p>
           ) : clusters.length > 0 ? (
-            <div className="mt-7 overflow-x-auto pb-1">
+            <div className="mt-7 overflow-x-auto pb-1 lg:mt-5">
               <div className="mx-auto w-full max-w-3xl">
-                <div className="flex h-56 items-end justify-center gap-4 border-b border-l border-emerald-200 px-4 pb-2 sm:h-60">
+                <div className="flex h-56 items-end justify-center gap-4 border-b border-l border-emerald-200 px-4 pb-2 sm:h-60 lg:h-48">
                   {clusters.map(([name, value]) => (
                     <div
                       key={name}
@@ -699,7 +695,7 @@ export default function StaffDashboardPage() {
                       </span>
 
                       <div
-                        className="mx-auto w-full max-w-14 rounded-t-lg bg-linear-to-t from-emerald-700 to-emerald-400 transition-all duration-500 sm:max-w-16"
+                        className="mx-auto w-full max-w-14 rounded-t-lg bg-linear-to-t from-emerald-700 to-emerald-400 transition-all duration-500 sm:max-w-16 lg:max-w-12"
                         style={{
                           height: `${Math.max(
                             (value / maxCluster) * 100,
@@ -724,18 +720,18 @@ export default function StaffDashboardPage() {
               </div>
             </div>
           ) : (
-            <p className="mt-7 rounded-lg border border-emerald-200 p-4 text-sm text-emerald-800">
+            <p className="mt-7 rounded-lg border border-emerald-200 p-4 text-sm text-emerald-800 lg:mt-5">
               No cluster values were found in the loaded applications. Check
               which column stores the selected cluster.
             </p>
           )}
 
           {!loading && clusters.length > 0 && (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4">
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4 lg:mt-4 lg:p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                 Prescriptive Analytics Report
               </p>
-              <p className="mt-2 text-sm leading-6 text-emerald-900">
+              <p className="mt-2 text-sm leading-6 text-emerald-900 lg:mt-1 lg:text-xs lg:leading-5">
                 {(() => {
                   const [topName, topValue] = clusters[0];
                   const share = (topValue / Math.max(total, 1)) * 100;
@@ -745,7 +741,7 @@ export default function StaffDashboardPage() {
             </div>
           )}
 
-          <div className="mt-6 flex items-center justify-between border-t border-emerald-200 pt-4 text-xs">
+          <div className="mt-6 flex items-center justify-between border-t border-emerald-200 pt-4 text-xs lg:mt-4 lg:pt-3">
             <span className="text-emerald-800">
               Distinct clusters: {clusters.length}
             </span>
@@ -761,9 +757,9 @@ export default function StaffDashboardPage() {
       </div>
 
       {/* Gender Distribution and Track Distribution */}
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* Gender Distribution */}
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6 lg:p-5">
           <div className="flex items-center gap-3">
             <PieChart size={21} className="text-emerald-700" />
             <div>
@@ -775,17 +771,17 @@ export default function StaffDashboardPage() {
           </div>
 
           {loading ? (
-            <p className="mt-7 animate-pulse-soft text-sm text-emerald-800">
+            <p className="mt-7 animate-pulse-soft text-sm text-emerald-800 lg:mt-5">
               Loading gender data...
             </p>
           ) : genderTotal > 0 ? (
-            <div className="mt-6 flex flex-col items-center justify-center gap-7 sm:flex-row sm:items-center sm:justify-center">
+            <div className="mt-6 flex flex-col items-center justify-center gap-7 sm:flex-row sm:items-center sm:justify-center lg:mt-4 lg:gap-5">
               <div
-                className="relative mx-auto h-44 w-44 shrink-0 rounded-full sm:h-48 sm:w-48"
+                className="relative mx-auto h-44 w-44 shrink-0 rounded-full sm:h-48 sm:w-48 lg:h-40 lg:w-40"
                 style={{ background: genderPie }}
               >
-                <div className="absolute inset-7 flex flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50">
-                  <span className="text-3xl font-extrabold">
+                <div className="absolute inset-7 flex flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 lg:inset-6">
+                  <span className="text-3xl font-extrabold lg:text-2xl">
                     {genderTotal}
                   </span>
                   <span className="mt-1 text-center text-[10px] text-emerald-900">
@@ -794,7 +790,7 @@ export default function StaffDashboardPage() {
                 </div>
               </div>
 
-              <div className="w-full max-w-sm space-y-4">
+              <div className="w-full max-w-sm space-y-4 lg:max-w-none lg:space-y-3">
                 {[
                   {
                     label: "Male",
@@ -833,18 +829,18 @@ export default function StaffDashboardPage() {
               </div>
             </div>
           ) : (
-            <p className="mt-7 rounded-lg border border-emerald-200 p-4 text-sm text-emerald-800">
+            <p className="mt-7 rounded-lg border border-emerald-200 p-4 text-sm text-emerald-800 lg:mt-5">
               No gender values were found. Check whether the application
               records contain a sex or gender value.
             </p>
           )}
 
           {!loading && genderTotal > 0 && (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4">
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4 lg:mt-4 lg:p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                 Prescriptive Analytics Report
               </p>
-              <p className="mt-2 text-sm leading-6 text-emerald-900">
+              <p className="mt-2 text-sm leading-6 text-emerald-900 lg:mt-1 lg:text-xs lg:leading-5">
                 {(() => {
                   const dominant = [
                     { label: "Male", value: male, pct: malePercent },
@@ -860,13 +856,13 @@ export default function StaffDashboardPage() {
             </div>
           )}
 
-          <p className="mt-5 border-t border-emerald-200 pt-4 text-xs text-emerald-800">
+          <p className="mt-5 border-t border-emerald-200 pt-4 text-xs text-emerald-800 lg:mt-4 lg:pt-3">
             Applicants without a recorded gender are excluded from this chart.
           </p>
         </section>
 
         {/* Track Distribution */}
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 sm:p-6 lg:p-5">
           <div className="flex items-center gap-3">
             <PieChart size={21} className="text-emerald-700" />
             <div>
@@ -878,17 +874,17 @@ export default function StaffDashboardPage() {
           </div>
 
           {loading ? (
-            <p className="mt-7 animate-pulse-soft text-sm text-emerald-800">
+            <p className="mt-7 animate-pulse-soft text-sm text-emerald-800 lg:mt-5">
               Loading track data...
             </p>
           ) : trackTotal > 0 ? (
-            <div className="mt-6 flex flex-col items-center justify-center gap-7 sm:flex-row sm:items-center sm:justify-center">
+            <div className="mt-6 flex flex-col items-center justify-center gap-7 sm:flex-row sm:items-center sm:justify-center lg:mt-4 lg:gap-5">
               <div
-                className="relative mx-auto h-44 w-44 shrink-0 rounded-full sm:h-48 sm:w-48"
+                className="relative mx-auto h-44 w-44 shrink-0 rounded-full sm:h-48 sm:w-48 lg:h-40 lg:w-40"
                 style={{ background: trackPie }}
               >
-                <div className="absolute inset-7 flex flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50">
-                  <span className="text-3xl font-extrabold">
+                <div className="absolute inset-7 flex flex-col items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 lg:inset-6">
+                  <span className="text-3xl font-extrabold lg:text-2xl">
                     {trackTotal}
                   </span>
                   <span className="mt-1 text-center text-[10px] text-emerald-900">
@@ -897,7 +893,7 @@ export default function StaffDashboardPage() {
                 </div>
               </div>
 
-              <div className="w-full max-w-sm space-y-5">
+              <div className="w-full max-w-sm space-y-5 lg:max-w-none lg:space-y-3">
                 {[
                   {
                     label: "Academic",
@@ -936,18 +932,18 @@ export default function StaffDashboardPage() {
               </div>
             </div>
           ) : (
-            <p className="mt-7 rounded-lg border border-emerald-200 p-4 text-sm text-emerald-800">
+            <p className="mt-7 rounded-lg border border-emerald-200 p-4 text-sm text-emerald-800 lg:mt-5">
               No recognized track values were found. Check whether applications
               contain Academic or TechPro track values.
             </p>
           )}
 
           {!loading && trackTotal > 0 && (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4">
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-white/70 p-4 lg:mt-4 lg:p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                 Prescriptive Analytics Report
               </p>
-              <p className="mt-2 text-sm leading-6 text-emerald-900">
+              <p className="mt-2 text-sm leading-6 text-emerald-900 lg:mt-1 lg:text-xs lg:leading-5">
                 {(() => {
                   const preferred =
                     academicCount >= techProfessionalCount
@@ -963,7 +959,7 @@ export default function StaffDashboardPage() {
             </div>
           )}
 
-          <p className="mt-5 border-t border-emerald-200 pt-4 text-xs text-emerald-800">
+          <p className="mt-5 border-t border-emerald-200 pt-4 text-xs text-emerald-800 lg:mt-4 lg:pt-3">
             Only Academic and Tech Professional track records are included.
           </p>
         </section>

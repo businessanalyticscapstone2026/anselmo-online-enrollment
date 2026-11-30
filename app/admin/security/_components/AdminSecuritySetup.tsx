@@ -12,7 +12,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
-import { AdminAuthShell } from "../_components/AdminAuthShell";
+import { AdminAuthShell } from "@/app/admin/_components/AdminAuthShell";
 import { TotpVerification } from "@/app/login/_components/TotpVerification";
 
 type TotpFactor = {

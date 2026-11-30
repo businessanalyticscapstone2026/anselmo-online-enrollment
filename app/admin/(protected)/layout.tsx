@@ -1,5 +1,5 @@
 import { requirePortalAccess } from "@/lib/auth/server";
-import AdminDashboardShell from "./AdminDashboardShell";
+import AdminDashboardShell from "./_components/AdminDashboardShell";
 
 export default async function AdminProtectedLayout({
   children,

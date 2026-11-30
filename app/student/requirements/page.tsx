@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireStudentAccess } from "@/lib/auth/server";
 import { getStudentDashboardData } from "@/lib/studentDashboardData";
 import { normalizeEnrollmentStatus } from "@/lib/enrollmentStatus";
-import ResubmitRequirementsForm from "./ResubmitRequirementsForm";
+import ResubmitRequirementsForm from "./_components/ResubmitRequirementsForm";
 
 export const dynamic = "force-dynamic";
 

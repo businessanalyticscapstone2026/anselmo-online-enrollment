@@ -1,5 +1,5 @@
 import { requirePortalAccess } from "@/lib/auth/server";
-import StaffDashboardShell from "./StaffDashboardShell";
+import StaffDashboardShell from "./_components/StaffDashboardShell";
 
 export default async function StaffDashboardLayout({
   children,

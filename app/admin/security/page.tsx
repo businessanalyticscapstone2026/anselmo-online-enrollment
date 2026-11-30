@@ -1,6 +1,6 @@
 import { requireAdminSetupAccess } from "@/lib/auth/server";
 import { adminRequiresTotp } from "@/lib/auth/mfaToken";
-import { AdminSecuritySetup } from "./AdminSecuritySetup";
+import { AdminSecuritySetup } from "./_components/AdminSecuritySetup";
 
 export const dynamic = "force-dynamic";
 
