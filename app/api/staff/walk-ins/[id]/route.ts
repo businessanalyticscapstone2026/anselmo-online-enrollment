@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { logActivity } from "@/lib/activityLog";
 import { normalizeRole } from "@/lib/auth/roles";
 import {
