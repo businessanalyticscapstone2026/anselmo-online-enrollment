@@ -386,23 +386,38 @@ export default function WalkInDetailsPage() {
 
             <div className="mt-4 space-y-2">
               {documents.length > 0 ? (
-                documents.map((document) => (
-                  <a
-                    key={document.key}
-                    href={document.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-emerald-50/40 px-3 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 size={14} />
-                      {document.label}
-                    </span>
-                    <span className="truncate text-[11px] text-emerald-600">
-                      {document.fileName || "Open file"}
-                    </span>
-                  </a>
-                ))
+                documents.map((document) =>
+                  document.url ? (
+                    <a
+                      key={document.key}
+                      href={document.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-emerald-50/40 px-3 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <CheckCircle2 size={14} />
+                        {document.label}
+                      </span>
+                      <span className="truncate text-[11px] text-emerald-600">
+                        {document.fileName || "Open file"}
+                      </span>
+                    </a>
+                  ) : (
+                    <div
+                      key={document.key}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-emerald-50/40 px-3 py-2.5 text-xs font-semibold text-emerald-800"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <CheckCircle2 size={14} />
+                        {document.label}
+                      </span>
+                      <span className="truncate text-[11px] text-emerald-600">
+                        {document.fileName || "File on record"}
+                      </span>
+                    </div>
+                  )
+                )
               ) : (
                 <p className="text-sm text-emerald-700">No documents uploaded.</p>
               )}

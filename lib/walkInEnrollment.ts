@@ -834,6 +834,7 @@ export type WalkInRequirementLink = {
   label: string;
   url: string;
   fileName: string;
+  path: string;
 };
 
 export function walkInRequirementLinks(
@@ -866,19 +867,32 @@ export function walkInRequirementLinks(
 
   return definitions
     .map(({ key, label, fallbackUrl }) => {
-      const document = asRecord(documents[key]);
+      const rawDoc = documents[key];
+      const document =
+        typeof rawDoc === "string" ? { url: rawDoc } : asRecord(rawDoc);
       const url = text(
-        document.signedUrl ?? document.signed_url ?? document.url ?? fallbackUrl,
+        document.signedUrl ??
+          document.signed_url ??
+          document.publicUrl ??
+          document.public_url ??
+          document.url ??
+          fallbackUrl,
         2000
       );
+      const path = text(
+        document.path ?? document.file_path ?? document.storage_path,
+        500
+      );
+      const fileName = text(document.name ?? document.file_name, 200);
 
       return {
         key,
         label,
         url,
-        fileName: text(document.name ?? document.file_name, 200),
+        fileName,
+        path,
       };
     })
-    .filter((entry) => Boolean(entry.url));
+    .filter((entry) => Boolean(entry.url || entry.path || entry.fileName));
 }
 

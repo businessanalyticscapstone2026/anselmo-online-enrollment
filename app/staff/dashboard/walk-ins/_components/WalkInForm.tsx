@@ -35,7 +35,6 @@ import {
   computeAge,
   emptyWalkInInput,
   validateWalkInInput,
-  walkInFullName,
   walkInInputFromRecord,
   walkInRequirementLinks,
   type WalkInAddress,
@@ -1813,7 +1812,7 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                         )}
                       </p>
 
-                      {existing ? (
+                      {existing?.url ? (
                         <a
                           href={existing.url}
                           target="_blank"
@@ -1823,6 +1822,11 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                           <CheckCircle2 size={13} />
                           View uploaded file
                         </a>
+                      ) : existing ? (
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                          <CheckCircle2 size={13} />
+                          File on record
+                        </p>
                       ) : (
                         <p className="mt-2 text-[11px] text-emerald-500">
                           No file uploaded yet.
@@ -1939,49 +1943,7 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
               )}
             </div>
 
-            <div>
-              <h2 className="text-lg font-bold text-emerald-950">Review</h2>
-              <div className="mt-3 overflow-hidden rounded-xl border border-emerald-100">
-                <dl className="grid gap-px bg-emerald-100 sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    ["Full name", walkInFullName({
-                      first_name: input.firstName,
-                      middle_name: input.middleName,
-                      last_name: input.lastName,
-                      extension: input.extension,
-                    }) || "—"],
-                    ["LRN", input.lrn || "—"],
-                    ["Grade level", input.gradeLevel || "—"],
-                    ["Track", TRACKS.find((track) => track.value === input.track)?.label || "—"],
-                    ["Cluster", input.selectedCluster || "—"],
-                    ["Birth date", input.birthDate || "—"],
-                    ["Sex", input.sex || "—"],
-                    [
-                      "Guardian",
-                      walkInFullName({
-                        first_name: input.guardians[0]?.firstName,
-                        middle_name: input.guardians[0]?.middleName,
-                        last_name: input.guardians[0]?.lastName,
-                      }) || "—",
-                    ],
-                    [
-                      "Requirements",
-                      requirementsComplete ? "Complete" : "Incomplete / to follow",
-                    ],
-                    ["Student account", "None (walk-in)"],
-                  ].map(([label, value]) => (
-                    <div key={label} className="bg-white px-4 py-3">
-                      <dt className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-                        {label}
-                      </dt>
-                      <dd className="mt-0.5 text-sm font-semibold text-emerald-950">
-                        {value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
+
           </div>
         )}
       </section>

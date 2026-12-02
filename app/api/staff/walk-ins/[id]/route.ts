@@ -131,6 +131,59 @@ function storedDocumentPaths(value: unknown): string[] {
   return paths;
 }
 
+async function hydrateWalkInRequirementUrls(
+  supabase: SupabaseClient,
+  record: Record<string, unknown>
+) {
+  const rawDocs = record.requirements_documents;
+  if (!rawDocs || typeof rawDocs !== "object" || Array.isArray(rawDocs)) {
+    return record;
+  }
+
+  const documents = { ...(rawDocs as Record<string, unknown>) };
+  const keys = ["report_card", "birth_certificate", "other_requirement"] as const;
+  let bucket: string | null = null;
+  let changed = false;
+
+  for (const key of keys) {
+    const doc = documents[key];
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) continue;
+
+    const entry = { ...(doc as Record<string, unknown>) };
+    const existingUrl = text(
+      entry.signedUrl ?? entry.signed_url ?? entry.url,
+      2000
+    );
+    const path = text(entry.path ?? entry.file_path ?? entry.storage_path, 500);
+
+    if (existingUrl || !path) continue;
+
+    try {
+      if (!bucket) bucket = await pickStorageBucket(supabase);
+      const { data, error } = await supabase.storage
+        .from(bucket)
+        .createSignedUrl(path, 60 * 60 * 24 * 7);
+
+      if (!error && data?.signedUrl) {
+        entry.signedUrl = data.signedUrl;
+        entry.url = data.signedUrl;
+        documents[key] = entry;
+        documents[`${key}_url`] = data.signedUrl;
+        changed = true;
+      }
+    } catch (err) {
+      console.warn(`Could not sign walk-in requirement ${key}:`, err);
+    }
+  }
+
+  if (!changed) return record;
+
+  return {
+    ...record,
+    requirements_documents: documents,
+  };
+}
+
 export async function GET(_request: Request, context: RouteContext) {
   const auth = await requireStaffApi();
   if ("response" in auth) return auth.response;
@@ -172,7 +225,12 @@ export async function GET(_request: Request, context: RouteContext) {
     );
   }
 
-  return NextResponse.json({ success: true, record: data });
+  const hydrated = await hydrateWalkInRequirementUrls(
+    auth.session.supabase,
+    data as Record<string, unknown>
+  );
+
+  return NextResponse.json({ success: true, record: hydrated });
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
