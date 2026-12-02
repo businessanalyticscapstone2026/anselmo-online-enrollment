@@ -487,12 +487,10 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
       "firstName",
       "middleName",
       "lastName",
-      "email",
       "birthDate",
       "age",
       "placeOfBirth",
       "sex",
-      "contactNumber",
       "currentAddress.barangay",
       "currentAddress.municipality",
       "currentAddress.province",
@@ -969,44 +967,7 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                   />
                 </Field>
 
-                <Field
-                  label="Contact Number"
-                  htmlFor="contactNumber"
-                  error={errors.contactNumber}
-                >
-                  <input
-                    id="contactNumber"
-                    inputMode="numeric"
-                    value={input.contactNumber}
-                    onChange={(event) =>
-                      update(
-                        "contactNumber",
-                        digitsValue(event.target.value, 11)
-                      )
-                    }
-                    placeholder="09XXXXXXXXX"
-                    className={
-                      errors.contactNumber ? ERROR_INPUT_CLASS : INPUT_CLASS
-                    }
-                  />
-                </Field>
 
-                <Field
-                  label="Email Address"
-                  htmlFor="email"
-                  error={errors.email}
-                >
-                  <input
-                    id="email"
-                    type="email"
-                    value={input.email}
-                    onChange={(event) =>
-                      update("email", event.target.value.replace(/\s/g, ""))
-                    }
-                    className={errors.email ? ERROR_INPUT_CLASS : INPUT_CLASS}
-                    placeholder="Optional"
-                  />
-                </Field>
 
                 <Field
                   label="Place of Birth"
@@ -1687,9 +1648,9 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                 Parents & Legal Guardian
               </h2>
               <p className="mt-1 text-sm text-emerald-700">
-                Mother&apos;s and legal guardian&apos;s details are required.
-                Father&apos;s information is optional. All middle names are
-                optional.
+                Mother&apos;s and legal guardian&apos;s names are required.
+                Father&apos;s information is optional. All middle names and
+                contact numbers are optional.
               </p>
             </div>
 
@@ -1770,10 +1731,9 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                     </Field>
 
                     <Field
-                      label="Contact Number"
+                      label="Contact Number (Optional)"
                       htmlFor={`guardian-${index}-contact`}
                       error={errors[`guardians.${index}.contactNumber`]}
-                      required={index > 0}
                     >
                       <input
                         id={`guardian-${index}-contact`}
@@ -1994,10 +1954,8 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                     ["Grade level", input.gradeLevel || "—"],
                     ["Track", TRACKS.find((track) => track.value === input.track)?.label || "—"],
                     ["Cluster", input.selectedCluster || "—"],
-                    ["Contact number", input.contactNumber || "—"],
                     ["Birth date", input.birthDate || "—"],
                     ["Sex", input.sex || "—"],
-                    ["Email", input.email || "Not provided"],
                     [
                       "Guardian",
                       walkInFullName({

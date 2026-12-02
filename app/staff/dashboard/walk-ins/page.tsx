@@ -449,8 +449,7 @@ function WalkInViewModal({
                 <InfoRow label="Sex" value={input.sex} />
                 <InfoRow label="Religion" value={input.religion} />
                 <InfoRow label="Place of birth" value={input.placeOfBirth} />
-                <InfoRow label="Contact number" value={input.contactNumber} />
-                <InfoRow label="Email address" value={input.email || "Not provided"} />
+
                 <InfoRow label="Grade level" value={input.gradeLevel} />
                 <InfoRow label="Track" value={getTrackLabel(input.track)} />
                 <InfoRow label="Cluster" value={input.selectedCluster} />

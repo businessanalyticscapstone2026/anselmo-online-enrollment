@@ -29,8 +29,83 @@ const UUID_PATTERN =
 
 const ALLOWED_STATUSES = new Set(["pending", "enrolled", "denied"]);
 
+const CORE_WALK_IN_COLUMNS = new Set([
+  "user_id",
+  "first_name",
+  "last_name",
+  "status",
+  "submitted_at",
+  "updated_at",
+  "student_details",
+  "requirements_documents",
+  "enrollment_type",
+  "track",
+  "selected_cluster",
+  "strand",
+  "grade_level",
+]);
+
 function text(value: unknown, maxLength = 1000): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function strippableColumnsFromError(
+  payload: Record<string, unknown>,
+  errorMessage: string
+): string[] {
+  const quoted = [...errorMessage.matchAll(/['"]([a-zA-Z_][a-zA-Z0-9_]*)['"]/g)]
+    .map((match) => match[1])
+    .filter((column) => column !== "student_applications");
+
+  return [...new Set(quoted)].filter(
+    (column) =>
+      Object.prototype.hasOwnProperty.call(payload, column) &&
+      !CORE_WALK_IN_COLUMNS.has(column)
+  );
+}
+
+async function updateWalkInRecord(
+  supabase: SupabaseClient,
+  id: string,
+  payload: Record<string, unknown>
+) {
+  const currentPayload = { ...payload };
+  let lastError: { code?: string; message?: string } | null = null;
+  let data: Record<string, unknown> | null = null;
+
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const result = await supabase
+      .from("student_applications")
+      .update(currentPayload)
+      .eq("id", id)
+      .eq("enrollment_type", "walk_in")
+      .select("*")
+      .single();
+
+    data = (result.data ?? null) as Record<string, unknown> | null;
+    lastError = (result.error ?? null) as
+      | { code?: string; message?: string }
+      | null;
+
+    if (data) break;
+
+    const strippable = strippableColumnsFromError(
+      currentPayload,
+      lastError?.message || ""
+    );
+
+    if (strippable.length === 0) break;
+
+    console.warn(
+      `walk-ins: retrying update without unsupported columns: ${strippable.join(", ")}`
+    );
+
+    for (const column of strippable) {
+      delete currentPayload[column];
+    }
+  }
+
+  return { data, error: lastError };
 }
 
 function normalizeStatusInput(value: unknown): string {
@@ -210,17 +285,21 @@ export async function PATCH(request: Request, context: RouteContext) {
       }
     }
 
-    const { data, error } = await supabase
-      .from("student_applications")
-      .update(updateRow)
-      .eq("id", id)
-      .eq("enrollment_type", "walk_in")
-      .select("*")
-      .single();
+    const { data, error } = await updateWalkInRecord(supabase, id, updateRow);
 
-    if (error) {
+    if (error || !data) {
+      if (isMissingWalkInSchema(error)) {
+        return NextResponse.json(
+          { success: false, error: walkInSchemaHint() },
+          { status: 500 }
+        );
+      }
+
       return NextResponse.json(
-        { success: false, error: error.message },
+        {
+          success: false,
+          error: error?.message || "The walk-in record could not be updated.",
+        },
         { status: 500 }
       );
     }
@@ -254,21 +333,18 @@ export async function PATCH(request: Request, context: RouteContext) {
     const status = normalizeEnrollmentStatus(rawStatus);
     const remarks = text(body.remarks, 1000);
 
-    const { data, error } = await supabase
-      .from("student_applications")
-      .update({
-        status,
-        registrar_remarks: remarks || null,
-        updated_at: nowIso,
-      })
-      .eq("id", id)
-      .eq("enrollment_type", "walk_in")
-      .select("*")
-      .single();
+    const { data, error } = await updateWalkInRecord(supabase, id, {
+      status,
+      registrar_remarks: remarks || null,
+      updated_at: nowIso,
+    });
 
-    if (error) {
+    if (error || !data) {
       return NextResponse.json(
-        { success: false, error: error.message },
+        {
+          success: false,
+          error: error?.message || "The walk-in status could not be updated.",
+        },
         { status: 500 }
       );
     }
@@ -368,20 +444,17 @@ export async function PATCH(request: Request, context: RouteContext) {
       }
     }
 
-    const { data, error } = await supabase
-      .from("student_applications")
-      .update({
-        assigned_section_id: sectionId,
-        updated_at: nowIso,
-      })
-      .eq("id", id)
-      .eq("enrollment_type", "walk_in")
-      .select("*")
-      .single();
+    const { data, error } = await updateWalkInRecord(supabase, id, {
+      assigned_section_id: sectionId,
+      updated_at: nowIso,
+    });
 
-    if (error) {
+    if (error || !data) {
       return NextResponse.json(
-        { success: false, error: error.message },
+        {
+          success: false,
+          error: error?.message || "The walk-in section could not be updated.",
+        },
         { status: 500 }
       );
     }
@@ -405,20 +478,19 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (action === "requirements") {
     const submitted = body.requirementsSubmitted === true;
 
-    const { data, error } = await supabase
-      .from("student_applications")
-      .update({
-        requirements_submitted: submitted,
-        updated_at: nowIso,
-      })
-      .eq("id", id)
-      .eq("enrollment_type", "walk_in")
-      .select("*")
-      .single();
+    const { data, error } = await updateWalkInRecord(supabase, id, {
+      requirements_submitted: submitted,
+      updated_at: nowIso,
+    });
 
-    if (error) {
+    if (error || !data) {
       return NextResponse.json(
-        { success: false, error: error.message },
+        {
+          success: false,
+          error:
+            error?.message ||
+            "The walk-in requirements status could not be updated.",
+        },
         { status: 500 }
       );
     }

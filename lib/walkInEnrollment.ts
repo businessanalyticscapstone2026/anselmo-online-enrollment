@@ -504,7 +504,8 @@ export function validateWalkInInput(
   }
 
   input.guardians.forEach((guardian, index) => {
-    // Online enrollment: Father optional, Mother and Legal Guardian required.
+    // Father is optional; Mother and Legal Guardian names are required.
+    // Contact numbers are optional for all guardians.
     const required = index > 0;
 
     if (!required && !guardianHasAnyValue(guardian)) return;
@@ -516,7 +517,7 @@ export function validateWalkInInput(
       if (!guardian.firstName) {
         errors[`guardians.${index}.firstName`] = "First name is required.";
       }
-      if (!/^\d{11}$/.test(guardian.contactNumber)) {
+      if (guardian.contactNumber && !/^\d{11}$/.test(guardian.contactNumber)) {
         errors[`guardians.${index}.contactNumber`] =
           "Contact number must be 11 digits.";
       }

@@ -231,8 +231,7 @@ export default function WalkInDetailsPage() {
               {text(record.selected_cluster) || input.selectedCluster || "No cluster"}
             </p>
             <p className="mt-1 text-xs text-emerald-600">
-              LRN: {text(record.lrn) || "—"} · Contact:{" "}
-              {text(record.contact_number) || "—"} · No student account
+              LRN: {text(record.lrn) || "—"} · No student account
             </p>
           </div>
 
@@ -268,8 +267,7 @@ export default function WalkInDetailsPage() {
               <InfoRow label="Sex" value={input.sex} />
               <InfoRow label="Religion" value={input.religion} />
               <InfoRow label="Place of birth" value={input.placeOfBirth} />
-              <InfoRow label="Contact number" value={input.contactNumber} />
-              <InfoRow label="Email address" value={input.email || "Not provided"} />
+
               <InfoRow label="Grade level" value={input.gradeLevel} />
               <InfoRow label="Track" value={getTrackLabel(input.track)} />
               <InfoRow label="Cluster" value={input.selectedCluster} />

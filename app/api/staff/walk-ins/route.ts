@@ -18,8 +18,80 @@ export const runtime = "nodejs";
 
 const MAX_PAGE_SIZE = 100;
 
+const CORE_WALK_IN_COLUMNS = new Set([
+  "user_id",
+  "first_name",
+  "last_name",
+  "status",
+  "submitted_at",
+  "updated_at",
+  "student_details",
+  "requirements_documents",
+  "enrollment_type",
+  "track",
+  "selected_cluster",
+  "strand",
+  "grade_level",
+]);
+
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function strippableColumnsFromError(
+  payload: Record<string, unknown>,
+  errorMessage: string
+): string[] {
+  const quoted = [...errorMessage.matchAll(/['"]([a-zA-Z_][a-zA-Z0-9_]*)['"]/g)]
+    .map((match) => match[1])
+    .filter((column) => column !== "student_applications");
+
+  return [...new Set(quoted)].filter(
+    (column) =>
+      Object.prototype.hasOwnProperty.call(payload, column) &&
+      !CORE_WALK_IN_COLUMNS.has(column)
+  );
+}
+
+async function insertWalkInRecord(
+  supabase: SupabaseClient,
+  payload: Record<string, unknown>
+) {
+  const currentPayload = { ...payload };
+  let lastError: { code?: string; message?: string } | null = null;
+  let data: Record<string, unknown> | null = null;
+
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const result = await supabase
+      .from("student_applications")
+      .insert(currentPayload)
+      .select("*")
+      .single();
+
+    data = (result.data ?? null) as Record<string, unknown> | null;
+    lastError = (result.error ?? null) as
+      | { code?: string; message?: string }
+      | null;
+
+    if (data) break;
+
+    const strippable = strippableColumnsFromError(
+      currentPayload,
+      lastError?.message || ""
+    );
+
+    if (strippable.length === 0) break;
+
+    console.warn(
+      `walk-ins: retrying insert without unsupported columns: ${strippable.join(", ")}`
+    );
+
+    for (const column of strippable) {
+      delete currentPayload[column];
+    }
+  }
+
+  return { data, error: lastError };
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number) {
@@ -265,11 +337,7 @@ export async function POST(request: Request) {
     nowIso,
   });
 
-  let insertResult = await supabase
-    .from("student_applications")
-    .insert(payload)
-    .select("*")
-    .single();
+  let insertResult = await insertWalkInRecord(supabase, payload);
 
   // A rare unique collision on the reference should not lose the record.
   if (
@@ -283,14 +351,10 @@ export async function POST(request: Request) {
       reference,
       nowIso,
     });
-    insertResult = await supabase
-      .from("student_applications")
-      .insert(payload)
-      .select("*")
-      .single();
+    insertResult = await insertWalkInRecord(supabase, payload);
   }
 
-  if (insertResult.error) {
+  if (insertResult.error || !insertResult.data) {
     if (isMissingWalkInSchema(insertResult.error)) {
       return NextResponse.json(
         { success: false, error: walkInSchemaHint() },
@@ -299,12 +363,17 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { success: false, error: insertResult.error.message },
+      {
+        success: false,
+        error:
+          insertResult.error?.message ||
+          "The walk-in record could not be saved.",
+      },
       { status: 500 }
     );
   }
 
-  const record = insertResult.data as Record<string, unknown>;
+  const record = insertResult.data;
 
   await logActivity({
     userType: "Staff",
