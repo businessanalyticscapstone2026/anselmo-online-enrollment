@@ -20,6 +20,7 @@ export default function StaffResetPasswordPage() {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [ready, setReady] = useState(false);
     const [needsTotp, setNeedsTotp] = useState(false);
     const [totpVerified, setTotpVerified] = useState(false);
@@ -343,16 +344,35 @@ export default function StaffResetPasswordPage() {
                                 Confirm New Password
                             </span>
 
-                            <input
-                                type="password"
-                                autoComplete="new-password"
-                                minLength={8}
-                                required
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                placeholder="Re-enter new password"
-                                className="w-full rounded-lg border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-950 outline-none focus:border-emerald-200"
-                            />
+                            <span className="relative block">
+                                <input
+                                    type={showConfirmPassword ? "text" : "password"}
+                                    autoComplete="new-password"
+                                    minLength={8}
+                                    required
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    placeholder="Re-enter new password"
+                                    className="w-full rounded-lg border border-emerald-200 bg-white px-4 py-3 pr-12 text-sm text-emerald-950 outline-none focus:border-emerald-200"
+                                />
+
+                                <button
+                                    type="button"
+                                    aria-label={
+                                        showConfirmPassword ? "Hide password" : "Show password"
+                                    }
+                                    onClick={() =>
+                                        setShowConfirmPassword((visible) => !visible)
+                                    }
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-700"
+                                >
+                                    {showConfirmPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
+                                </button>
+                            </span>
                         </label>
 
                         <button
