@@ -102,8 +102,8 @@ export default function EnrollPage() {
         <header className="sticky top-0 z-50 w-full border-b border-emerald-800/70 bg-[#0b3d2e]/75 backdrop-blur-md">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             {/* School Logo & Title */}
-            <div className="flex items-center gap-3.5">
-              <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-md ring-2 ring-yellow-400/60 ring-offset-2 ring-offset-[#0b3d2e]">
+            <Link href="/" className="group flex items-center gap-3.5">
+              <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full shadow-md ring-2 ring-yellow-400/60 ring-offset-2 ring-offset-[#0b3d2e] transition-transform group-hover:scale-105">
                 <Image
                   src="/school-logo-trimmed.png"
                   alt="AASMNHS School Logo"
@@ -122,7 +122,7 @@ export default function EnrollPage() {
                   Online Enrollment System
                 </p>
               </div>
-            </div>
+            </Link>
           </div>
         </header>
 
