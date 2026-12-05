@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildLoginUrl } from "@/lib/appUrl";
 import { createMailTransport, escapeHtml, getMailConfig } from "@/lib/mailer";
 import {
   getEnrollmentStatusLabel,
@@ -151,12 +152,7 @@ export async function fetchAssignedSection(
 }
 
 function appLoginUrl(): string {
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.VERCEL_URL ||
-    "http://localhost:3000";
-
-  return `${appUrl.startsWith("http") ? appUrl : `https://${appUrl}`}/login`;
+  return buildLoginUrl();
 }
 
 function sectionBlock(section: AssignedSection | null): string {

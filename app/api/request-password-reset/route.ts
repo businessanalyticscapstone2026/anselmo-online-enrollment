@@ -1,10 +1,29 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
+import { resolveAppBaseUrl } from "@/lib/appUrl";
 import { isAccountRemoved } from "@/lib/removedAccounts";
 import { logActivity } from "@/lib/activityLog";
 
 export const runtime = "nodejs";
+
+type ResetArea = "student" | "staff" | "admin";
+
+const AREA_LABELS: Record<ResetArea, string> = {
+  student: "Student Portal",
+  staff: "Staff Portal",
+  admin: "Admin Portal",
+};
+
+function parseArea(value: unknown): ResetArea {
+  return value === "staff" || value === "admin" ? value : "student";
+}
+
+function resetPathForArea(area: ResetArea): string {
+  if (area === "staff") return "/staff/reset-password";
+  if (area === "admin") return "/admin/reset-password";
+  return "/reset-password";
+}
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
@@ -19,19 +38,6 @@ function escapeHtml(value: string): string {
   });
 }
 
-function resolveAppUrl(requestUrl: string): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
-
-  if (configured) {
-    const withScheme = configured.startsWith("http")
-      ? configured
-      : `https://${configured}`;
-    return withScheme.replace(/\/+$/, "");
-  }
-
-  return new URL(requestUrl).origin.replace(/\/+$/, "");
-}
-
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
@@ -39,6 +45,7 @@ export async function POST(request: Request) {
       body && typeof body.email === "string"
         ? body.email.trim().toLowerCase()
         : "";
+    const area = parseArea(body?.area);
 
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
@@ -80,13 +87,17 @@ export async function POST(request: Request) {
       auth: { persistSession: false },
     });
 
-    const appUrl = resolveAppUrl(request.url);
+    const appUrl = resolveAppBaseUrl(request.url);
+    const resetPath = resetPathForArea(area);
+    const portalLabel = AREA_LABELS[area];
 
+    // No redirectTo is needed: the email uses the token hash directly, so the
+    // link is built from our own public URL rather than Supabase's action link.
+    // Omitting it also avoids depending on Supabase's redirect allowlist.
     const { data: linkData, error: linkError } =
       await supabaseAdmin.auth.admin.generateLink({
         type: "recovery",
         email,
-        options: { redirectTo: `${appUrl}/reset-password` },
       });
 
     if (linkError || !linkData?.properties?.hashed_token) {
@@ -111,7 +122,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const resetUrl = `${appUrl}/reset-password?token_hash=${encodeURIComponent(
+    // Use the token hash directly so the link works in any browser/device.
+    // Supabase's default PKCE code links require the verifier stored in the
+    // browser that requested the reset, which is what caused the
+    // "PKCE code verifier not found in storage" error.
+    const resetUrl = `${appUrl}${resetPath}?token_hash=${encodeURIComponent(
       linkData.properties.hashed_token
     )}&type=recovery`;
 
@@ -208,7 +223,7 @@ export async function POST(request: Request) {
                 Hello,
               </p>
               <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #4b5563;">
-                We received a request to reset the password for the AASMNHS account registered to <strong>${safeEmail}</strong>.
+                We received a request to reset the password for the AASMNHS ${portalLabel} account registered to <strong>${safeEmail}</strong>.
               </p>
               <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #4b5563;">
                 Click the button below to set a new password. This link can only be used once and will expire shortly.
@@ -222,10 +237,6 @@ export async function POST(request: Request) {
                   </td>
                 </tr>
               </table>
-              <p style="margin: 0 0 20px 0; font-size: 12px; line-height: 1.6; color: #6b7280;">
-                If the button does not work, copy and paste this link into your browser:<br>
-                <a href="${resetUrl}" style="color: #176b4d; word-break: break-all;">${resetUrl}</a>
-              </p>
               <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px; font-size: 12px; color: #92400e; line-height: 1.6;">
                 <strong>⚠️ Security Notice:</strong> If you did not request a password reset, you can safely ignore this email. Your password will not change.
               </div>
@@ -254,12 +265,12 @@ export async function POST(request: Request) {
       await transporter.sendMail({
         from: fromAddress,
         to: email,
-        subject: "Reset Your AASMNHS Account Password",
+        subject: `Reset Your ${portalLabel} Password - AASMNHS Online Enrollment`,
         html: htmlTemplate,
         text: [
           "Hello,",
           "",
-          `We received a request to reset the password for the AASMNHS account registered to ${email}.`,
+          `We received a request to reset the password for the AASMNHS ${portalLabel} account registered to ${email}.`,
           "",
           "Set a new password using this link (works once and expires shortly):",
           resetUrl,
@@ -283,10 +294,12 @@ export async function POST(request: Request) {
     }
 
     await logActivity({
-      userType: "User",
+      userType:
+        area === "admin" ? "Admin" : area === "staff" ? "Staff" : "Student",
       userEmail: email,
       action: "Requested Password Reset",
       details: {
+        area,
         timestamp: new Date().toISOString(),
       },
     });

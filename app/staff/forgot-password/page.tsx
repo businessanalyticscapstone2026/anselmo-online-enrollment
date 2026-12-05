@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
 import { AlertCircle, CheckCircle2, KeyRound, Mail } from "lucide-react";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,44 +33,25 @@ export default function StaffForgotPasswordPage() {
     setLoading(true);
 
     try {
-      try {
-        const statusResponse = await fetch("/api/auth/check-account-status", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: cleanEmail }),
-        });
+      const response = await fetch("/api/request-password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, area: "staff" }),
+      });
 
-        if (statusResponse.ok) {
-          const statusData = await statusResponse.json();
-          if (statusData?.isRemoved) {
-            setError(
-              "Your account has been removed by the administrator. Please contact the ICT administrator for assistance."
-            );
-            return;
-          }
-        }
-      } catch {
-        // Ignore status lookup errors and continue with the reset request.
-      }
+      const data = await response.json().catch(() => null);
 
-      const { error: resetError } =
-        await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/staff/reset-password`,
-        });
-
-      if (resetError) {
-        console.error("Staff password reset request failed:", resetError);
-
+      if (!response.ok || !data?.success) {
         setError(
-          resetError.status === 429
-            ? "Too many reset requests. Please wait a few minutes and try again."
-            : "Unable to send a reset email right now. Please try again later."
+          data?.error ||
+            "Unable to send a reset email right now. Please try again later."
         );
         return;
       }
 
       setMessage(
-        "If a staff account exists for that email, a password reset link has been sent. Check your inbox and spam folder, and open the link in this browser."
+        data.message ||
+          "If a staff account exists for that email, a password reset link has been sent. Check your inbox and spam folder."
       );
     } catch (requestError) {
       console.error("Staff password reset request failed:", requestError);

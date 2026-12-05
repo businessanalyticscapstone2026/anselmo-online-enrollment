@@ -384,7 +384,7 @@ export default function ManageUsersPage() {
             Manage Users
           </h1>
           <p className="mt-1 text-xs text-emerald-900 sm:text-sm">
-            View registered student and staff accounts, search dynamically, and manage portal access.
+            View registered student and staff accounts, search dynamically, and manage student dashboard access.
           </p>
         </div>
 
@@ -457,7 +457,7 @@ export default function ManageUsersPage() {
             </div>
           </div>
           <p className="mt-2 text-3xl font-extrabold text-emerald-950">{users.length}</p>
-          <p className="mt-1 text-[11px] text-emerald-900">Registered portal accounts</p>
+          <p className="mt-1 text-[11px] text-emerald-900">Registered accounts</p>
         </div>
 
         <div className="rounded-xl border border-emerald-200 bg-white/90 p-5 shadow-sm">

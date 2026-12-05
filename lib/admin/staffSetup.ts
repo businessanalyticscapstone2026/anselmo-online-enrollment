@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { resolveAppBaseUrl } from "@/lib/appUrl";
 import {
   createMailTransport,
   escapeHtml,
@@ -8,16 +9,7 @@ import {
 export type StaffSetupRole = "staff" | "registrar";
 
 export function resolveAppUrl(requestUrl: string): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
-
-  if (configured) {
-    const withScheme = configured.startsWith("http")
-      ? configured
-      : `https://${configured}`;
-    return withScheme.replace(/\/+$/, "");
-  }
-
-  return new URL(requestUrl).origin.replace(/\/+$/, "");
+  return resolveAppBaseUrl(requestUrl);
 }
 
 export async function findAuthUserByEmail(

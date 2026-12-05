@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
 import { AlertCircle, CheckCircle2, KeyRound, Mail } from "lucide-react";
 import { AdminAuthShell } from "../_components/AdminAuthShell";
 
@@ -34,24 +33,25 @@ export default function AdminForgotPasswordPage() {
     setLoading(true);
 
     try {
-      const { error: resetError } =
-        await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/admin/reset-password`,
-        });
+      const response = await fetch("/api/request-password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, area: "admin" }),
+      });
 
-      if (resetError) {
-        console.error("Admin password reset request failed:", resetError);
+      const data = await response.json().catch(() => null);
 
+      if (!response.ok || !data?.success) {
         setError(
-          resetError.status === 429
-            ? "Too many reset requests. Please wait a few minutes and try again."
-            : "Unable to send a reset email right now. Please try again later."
+          data?.error ||
+            "Unable to send a reset email right now. Please try again later."
         );
         return;
       }
 
       setMessage(
-        "If an admin account exists for that email, a password reset link has been sent. Check your inbox and spam folder, and open the link in this browser."
+        data.message ||
+          "If an admin account exists for that email, a password reset link has been sent. Check your inbox and spam folder."
       );
     } catch (err: unknown) {
       console.error("Admin password reset request failed:", err);

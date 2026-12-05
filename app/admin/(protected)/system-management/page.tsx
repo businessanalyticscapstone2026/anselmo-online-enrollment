@@ -388,8 +388,8 @@ export default function SystemManagementPage() {
           <div className="flex items-center gap-3">
             <div
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${isEnrollmentActive
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-red-200 bg-red-50 text-red-700"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-red-200 bg-red-50 text-red-700"
                 }`}
             >
               <Clock size={20} />
@@ -401,8 +401,8 @@ export default function SystemManagementPage() {
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${isEnrollmentActive
-                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                      : "bg-red-50 text-red-700 ring-1 ring-red-200"
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                    : "bg-red-50 text-red-700 ring-1 ring-red-200"
                     }`}
                 >
                   ● {statusLabel}
@@ -448,7 +448,7 @@ export default function SystemManagementPage() {
           </div>
 
           <p className="mt-3 text-xs leading-relaxed text-emerald-900">
-            Set the first and last day of the enrollment period. The portal opens
+            Set the first and last day of the enrollment period. The enrollment opens
             at 12:00 AM on the start date and closes at 11:59 PM on the end date,
             Philippine Standard Time (Asia/Manila). The end date cannot be
             earlier than the start date.

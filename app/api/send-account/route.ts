@@ -7,6 +7,7 @@ import { hasValidMfaCookie } from "@/lib/auth/mfaCookie";
 import { isAdminRole, isStaffRole } from "@/lib/auth/roles";
 import { getTrackLabel } from "@/lib/clusters";
 import { logActivity } from "@/lib/activityLog";
+import { buildLoginUrl } from "@/lib/appUrl";
 import { syncStudentProfile } from "@/lib/studentProfiles";
 
 export async function POST(request: Request) {
@@ -426,11 +427,7 @@ export async function POST(request: Request) {
         ? `"AASMNHS Online Enrollment" <${smtpUser}>`
         : '"AASMNHS Online Enrollment" <marknelsoncantos9@gmail.com>');
 
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      process.env.VERCEL_URL ||
-      "http://localhost:3000";
-    const loginUrl = `${appUrl.startsWith("http") ? appUrl : `https://${appUrl}`}/login`;
+    const loginUrl = buildLoginUrl(request.url);
 
     let emailSent = false;
     let emailError: string | null = null;
@@ -532,7 +529,7 @@ export async function POST(request: Request) {
                 <tr>
                   <td align="center">
                     <a href="${loginUrl}" target="_blank" style="display: inline-block; background-color: #176b4d; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; padding: 14px 32px; border-radius: 10px; box-shadow: 0 4px 10px rgba(23, 107, 77, 0.3);">
-                      Go to Student Login Portal
+                      Go to Student Dashboard Sign in
                     </a>
                   </td>
                 </tr>
@@ -606,10 +603,10 @@ export async function POST(request: Request) {
 
         let applicationRows:
           | Array<{
-              id: string;
-              student_details?: unknown;
-              requirements_documents?: unknown;
-            }>
+            id: string;
+            student_details?: unknown;
+            requirements_documents?: unknown;
+          }>
           | null = null;
         let lookupError: { message?: string } | null = null;
 
@@ -621,10 +618,10 @@ export async function POST(request: Request) {
             .limit(1);
           applicationRows = (result.data ?? null) as
             | Array<{
-                id: string;
-                student_details?: unknown;
-                requirements_documents?: unknown;
-              }>
+              id: string;
+              student_details?: unknown;
+              requirements_documents?: unknown;
+            }>
             | null;
           lookupError = result.error;
         } else {
@@ -635,10 +632,10 @@ export async function POST(request: Request) {
             .limit(1);
           applicationRows = (result.data ?? null) as
             | Array<{
-                id: string;
-                student_details?: unknown;
-                requirements_documents?: unknown;
-              }>
+              id: string;
+              student_details?: unknown;
+              requirements_documents?: unknown;
+            }>
             | null;
           lookupError = result.error;
         }

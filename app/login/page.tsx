@@ -26,6 +26,77 @@ const ERROR_MESSAGES: Record<string, string> = {
   mfa: "Please complete the verification step to continue.",
 };
 
+// Failed credential policy: four warnings, then a five-minute lockout.
+const MAX_LOGIN_ATTEMPTS = 4;
+const LOGIN_LOCKOUT_MS = 5 * 60 * 1000;
+const ATTEMPT_STORAGE_PREFIX = "aasmnhs:login-attempts:";
+
+type LoginAttemptRecord = {
+  failures: number;
+  lockedUntil: number;
+};
+
+const EMPTY_ATTEMPT_RECORD: LoginAttemptRecord = {
+  failures: 0,
+  lockedUntil: 0,
+};
+
+function attemptStorageKey(email: string): string {
+  return `${ATTEMPT_STORAGE_PREFIX}${email.trim().toLowerCase()}`;
+}
+
+function readAttemptRecord(email: string): LoginAttemptRecord {
+  if (typeof window === "undefined" || !email.trim()) {
+    return { ...EMPTY_ATTEMPT_RECORD };
+  }
+
+  try {
+    const raw = window.localStorage.getItem(attemptStorageKey(email));
+    if (!raw) return { ...EMPTY_ATTEMPT_RECORD };
+
+    const parsed = JSON.parse(raw) as Partial<LoginAttemptRecord>;
+    const failures = Number(parsed?.failures);
+    const lockedUntil = Number(parsed?.lockedUntil);
+
+    return {
+      failures:
+        Number.isFinite(failures) && failures > 0 ? Math.floor(failures) : 0,
+      lockedUntil:
+        Number.isFinite(lockedUntil) && lockedUntil > 0 ? lockedUntil : 0,
+    };
+  } catch {
+    return { ...EMPTY_ATTEMPT_RECORD };
+  }
+}
+
+function writeAttemptRecord(
+  email: string,
+  record: LoginAttemptRecord
+): void {
+  if (typeof window === "undefined" || !email.trim()) return;
+
+  try {
+    const key = attemptStorageKey(email);
+
+    if (record.failures <= 0 && record.lockedUntil <= Date.now()) {
+      window.localStorage.removeItem(key);
+      return;
+    }
+
+    window.localStorage.setItem(key, JSON.stringify(record));
+  } catch {
+    // Storage can be unavailable (private mode, disabled cookies). The
+    // in-memory state still enforces the limit for the current session.
+  }
+}
+
+function formatLockRemaining(totalSeconds: number): string {
+  const safeSeconds = Math.max(0, Math.ceil(totalSeconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const seconds = safeSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 type Stage = "credentials" | "device" | "otp" | "totp";
 
 function useMediaQuery(query: string): boolean | null {
@@ -79,6 +150,22 @@ function LoginContent() {
   });
   const [isAccountRemoved, setIsAccountRemoved] = useState(false);
 
+  const [attemptRecord, setAttemptRecord] = useState<LoginAttemptRecord>(() => {
+    const stored = readAttemptRecord(email);
+    return stored.lockedUntil > Date.now()
+      ? stored
+      : { failures: stored.failures, lockedUntil: 0 };
+  });
+  const [lockRemaining, setLockRemaining] = useState(() => {
+    const stored = readAttemptRecord(email);
+    return stored.lockedUntil > Date.now()
+      ? Math.ceil((stored.lockedUntil - Date.now()) / 1000)
+      : 0;
+  });
+  // lockRemaining is seeded from storage on mount and updated by the countdown,
+  // so it is the single reactive source for whether the form is blocked.
+  const isLocked = lockRemaining > 0;
+
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<ReCAPTCHA>(null);
   const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
@@ -107,6 +194,32 @@ function LoginContent() {
     observer.observe(element);
     return () => observer.disconnect();
   }, [captchaMounted, recaptchaSiteKey]);
+
+  // Tick the lockout countdown while the current email is blocked.
+  useEffect(() => {
+    if (!attemptRecord.lockedUntil) return;
+
+    const lockedUntil = attemptRecord.lockedUntil;
+    const cleanEmail = email.trim().toLowerCase();
+
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((lockedUntil - Date.now()) / 1000)
+      );
+
+      setLockRemaining(remaining);
+
+      if (remaining <= 0) {
+        window.clearInterval(timer);
+        const cleared: LoginAttemptRecord = { failures: 0, lockedUntil: 0 };
+        writeAttemptRecord(cleanEmail, cleared);
+        setAttemptRecord(cleared);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [attemptRecord.lockedUntil, email]);
 
   useEffect(() => {
     let active = true;
@@ -164,6 +277,78 @@ function LoginContent() {
   const handleBackToCredentials = async () => {
     await handleAuthFailure("");
     setError(null);
+  };
+
+  const syncAttemptsForEmail = (value: string) => {
+    const cleanEmail = value.trim().toLowerCase();
+    const stored = readAttemptRecord(cleanEmail);
+
+    if (stored.lockedUntil > Date.now()) {
+      setAttemptRecord(stored);
+      setLockRemaining(Math.ceil((stored.lockedUntil - Date.now()) / 1000));
+      return;
+    }
+
+    // An expired lockout grants a fresh set of attempts.
+    const next: LoginAttemptRecord =
+      stored.lockedUntil > 0 ? { failures: 0, lockedUntil: 0 } : stored;
+
+    writeAttemptRecord(cleanEmail, next);
+    setAttemptRecord(next);
+    setLockRemaining(0);
+
+    if (next.failures === 0) {
+      setError((current) =>
+        current && current.startsWith("Invalid email or password")
+          ? null
+          : current
+      );
+    }
+  };
+
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    syncAttemptsForEmail(value);
+
+    if (isAccountRemoved) {
+      setIsAccountRemoved(false);
+      setError(null);
+    }
+  };
+
+  const recordFailedAttempt = (cleanEmail: string) => {
+    const previous = readAttemptRecord(cleanEmail);
+    // Fall back to in-memory state when storage is unavailable.
+    const failures =
+      Math.max(previous.failures, attemptRecord.failures) + 1;
+
+    if (failures >= MAX_LOGIN_ATTEMPTS) {
+      const lockedUntil = Date.now() + LOGIN_LOCKOUT_MS;
+      const record: LoginAttemptRecord = { failures: 0, lockedUntil };
+
+      writeAttemptRecord(cleanEmail, record);
+      setAttemptRecord(record);
+      setLockRemaining(Math.ceil(LOGIN_LOCKOUT_MS / 1000));
+      setError(null);
+      return;
+    }
+
+    const record: LoginAttemptRecord = { failures, lockedUntil: 0 };
+    writeAttemptRecord(cleanEmail, record);
+    setAttemptRecord(record);
+    setLockRemaining(0);
+
+    const remaining = MAX_LOGIN_ATTEMPTS - failures;
+    setError(
+      `Invalid email or password. You have ${remaining} attempt${remaining === 1 ? "" : "s"
+      } remaining before a 5-minute lockout.`
+    );
+  };
+
+  const clearAttemptsForEmail = (cleanEmail: string) => {
+    writeAttemptRecord(cleanEmail, { failures: 0, lockedUntil: 0 });
+    setAttemptRecord(EMPTY_ATTEMPT_RECORD);
+    setLockRemaining(0);
   };
 
   const fetchDailyStatus = async (
@@ -308,6 +493,17 @@ function LoginContent() {
 
     const cleanEmail = email.trim().toLowerCase();
 
+    if (isLocked && attemptRecord.lockedUntil > Date.now()) {
+      // The lockout banner is already visible; ignore further submissions.
+      return;
+    }
+
+    if (isLocked) {
+      // The countdown is stale (e.g. the tab was in the background); the real
+      // lockout has elapsed, so grant a fresh set of attempts.
+      clearAttemptsForEmail(cleanEmail);
+    }
+
     if (!cleanEmail || !password) {
       setError("Please provide both email and password.");
       return;
@@ -401,9 +597,7 @@ function LoginContent() {
             "This account is not available. Please contact the school registrar."
           );
         } else if (isInvalidCredentials) {
-          setError(
-            "Invalid email or password. Please check your credentials and try again."
-          );
+          recordFailedAttempt(cleanEmail);
         } else {
           console.warn(
             "Sign-in failed:",
@@ -417,6 +611,9 @@ function LoginContent() {
 
         return;
       }
+
+      // A successful password check resets the warning counter.
+      clearAttemptsForEmail(cleanEmail);
 
       const { data: userData, error: userLookupError } =
         await supabase.auth.getUser();
@@ -624,7 +821,21 @@ function LoginContent() {
                   </h1>
                 </div>
 
-                {error && (
+                {isLocked ? (
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    className="mt-5 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 sm:p-4 sm:text-sm lg:mt-3 lg:p-2.5 lg:text-xs"
+                  >
+                    <AlertCircle size={16} className="shrink-0" />
+                    <span>
+                      Too many invalid sign-in attempts ({MAX_LOGIN_ATTEMPTS} of{" "}
+                      {MAX_LOGIN_ATTEMPTS}). Please wait{" "}
+                      <strong>{formatLockRemaining(lockRemaining)}</strong> before
+                      trying again.
+                    </span>
+                  </div>
+                ) : error ? (
                   <div
                     role="alert"
                     className="mt-5 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 sm:p-4 sm:text-sm lg:mt-3 lg:p-2.5 lg:text-xs"
@@ -632,7 +843,7 @@ function LoginContent() {
                     <AlertCircle size={16} className="shrink-0" />
                     <span>{error}</span>
                   </div>
-                )}
+                ) : null}
 
                 <form
                   onSubmit={handleCredentialsSubmit}
@@ -654,13 +865,7 @@ function LoginContent() {
                         autoComplete="username"
                         required
                         value={email}
-                        onChange={(event) => {
-                          setEmail(event.target.value);
-                          if (isAccountRemoved) {
-                            setIsAccountRemoved(false);
-                            setError(null);
-                          }
-                        }}
+                        onChange={(event) => handleEmailChange(event.target.value)}
                         placeholder="you@example.com"
                         className="w-full rounded-lg border border-emerald-200 bg-white py-3 pl-10 pr-3 text-sm text-emerald-950 outline-none placeholder:text-emerald-800 focus:border-emerald-200 sm:py-3.5 sm:text-base lg:py-2.5 lg:text-sm"
                       />
@@ -765,7 +970,7 @@ function LoginContent() {
                   <button
                     type="submit"
                     disabled={
-                      loading || (captchaRequired && !captchaToken)
+                      loading || isLocked || (captchaRequired && !captchaToken)
                     }
                     className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-300 py-3.5 text-sm font-extrabold text-emerald-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60 sm:py-4 sm:text-base lg:py-3 lg:text-sm"
                   >
@@ -774,6 +979,10 @@ function LoginContent() {
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-200 border-t-transparent" />
                         <span>Signing in...</span>
                       </>
+                    ) : isLocked ? (
+                      <span>
+                        Try again in {formatLockRemaining(lockRemaining)}
+                      </span>
                     ) : (
                       <span>Sign In</span>
                     )}

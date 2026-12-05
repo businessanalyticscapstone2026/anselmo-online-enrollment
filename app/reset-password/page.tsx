@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { needsMfaStepUp } from "@/lib/auth/aal";
+import { friendlyRecoveryError } from "@/lib/auth/recovery";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -108,11 +109,7 @@ export default function ResetPasswordPage() {
         }
       } catch (err: unknown) {
         if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Could not verify the reset link. Please request a new one."
-          );
+          setError(friendlyRecoveryError(err));
         }
       } finally {
         if (active) {

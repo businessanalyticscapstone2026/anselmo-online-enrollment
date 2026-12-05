@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { needsMfaStepUp } from "@/lib/auth/aal";
+import { friendlyRecoveryError } from "@/lib/auth/recovery";
 import {
   AlertCircle,
   CheckCircle2,
@@ -115,11 +116,7 @@ export default function AdminResetPasswordPage() {
       } catch (err: unknown) {
         if (!active) return;
 
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not verify the reset link. Please request a new one."
-        );
+        setError(friendlyRecoveryError(err));
         setReady(true);
       }
     }

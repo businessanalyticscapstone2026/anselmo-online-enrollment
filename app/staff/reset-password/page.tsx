@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { needsMfaStepUp } from "@/lib/auth/aal";
+import { friendlyRecoveryError } from "@/lib/auth/recovery";
 import { TotpVerification } from "@/app/login/_components/TotpVerification";
 import {
     LockKeyhole,
@@ -130,11 +131,7 @@ export default function StaffResetPasswordPage() {
             .catch((err: unknown) => {
                 if (!active) return;
 
-                setError(
-                    err instanceof Error
-                        ? err.message
-                        : "Could not verify the reset link. Please request a new one."
-                );
+                setError(friendlyRecoveryError(err));
             });
 
         return () => {
@@ -373,7 +370,7 @@ export default function StaffResetPasswordPage() {
                     onClick={() => router.replace("/login?area=staff")}
                     className="mt-5 w-full text-center text-sm text-emerald-700 hover:underline"
                 >
-                    Back to Staff Login
+                    Back to Registrar Login
                 </button>
             </section>
         </main>
