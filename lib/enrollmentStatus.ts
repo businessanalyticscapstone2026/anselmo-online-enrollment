@@ -2,10 +2,12 @@ export const ENROLLMENT_STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
   { value: "enrolled", label: "Enrolled" },
   { value: "denied", label: "Denied" },
+  { value: "rejected", label: "Reject" },
 ] as const;
 
-// `rejected` is kept only for legacy records. New decisions use `denied`,
-// which means the student can resubmit requirements for another review.
+// `denied` means the student can resubmit requirements for another review.
+// `rejected` is a permanent decision: the enrollment record, profile, and
+// Supabase login account are deleted immediately.
 export type EnrollmentStatus =
   | "pending"
   | "enrolled"

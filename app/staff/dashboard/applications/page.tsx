@@ -24,6 +24,7 @@ import {
   Save,
   Lock,
   UserPlus,
+  Trash2,
 } from "lucide-react";
 
 type AppRecord = Record<string, unknown>;
@@ -317,15 +318,20 @@ export default function ApplicationsPage() {
     const targetRemark = statusRemarks.trim();
 
     if (targetStatus === "pending") {
-      setStatusError("Select Enrolled or Denied to update the enrollment status.");
+      setStatusError(
+        "Select Enrolled, Denied, or Reject to update the enrollment status."
+      );
       return;
     }
 
     if (targetStatus === "rejected") {
-      setStatusError(
-        "Rejected is no longer available. Use Denied so the student can resubmit missing or unclear requirements."
-      );
-      return;
+      const confirmed =
+        typeof window !== "undefined" &&
+        window.confirm(
+          "Reject this student? This permanently deletes their enrollment record, profile, and login account from the system. This cannot be undone."
+        );
+
+      if (!confirmed) return;
     }
 
     setStatusSaving(true);
@@ -375,6 +381,26 @@ export default function ApplicationsPage() {
       const verifiedStatus = normalizeEnrollmentStatus(
         result.data?.status ?? targetStatus
       );
+
+      // Rejection deletes the record entirely, so there is nothing left to
+      // edit. Close the editor and refresh the list.
+      if (verifiedStatus === "rejected") {
+        setSelected(null);
+        setStatusTarget(null);
+        setStatusDraft("pending");
+        setStatusRemarks("");
+        setStatusMessage("");
+        void load(false, statusFilter);
+
+        if (typeof window !== "undefined") {
+          window.alert(
+            "Student rejected. Their enrollment record, profile, and login account were removed from the system."
+          );
+        }
+
+        return;
+      }
+
       const savedRemark =
         result.data?.registrar_remarks !== undefined &&
         result.data?.registrar_remarks !== null
@@ -1221,11 +1247,24 @@ export default function ApplicationsPage() {
                   ))}
                 </select>
                 <span className="mt-1 block text-[11px] font-normal normal-case tracking-normal text-emerald-700">
-                  Choose Enrolled or Denied. Denied means requirements are
-                  missing or unclear; the student can resubmit them for another
-                  review. Enrolled is final and cannot be undone.
+                  Choose Enrolled, Denied, or Reject. Denied means requirements
+                  are missing or unclear; the student can resubmit them for
+                  another review. Reject permanently removes the student&apos;s
+                  record and account and cannot be undone. Enrolled is final and
+                  cannot be undone.
                 </span>
               </label>
+
+              {normalizeEnrollmentStatus(statusDraft) === "rejected" && (
+                <p className="flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <AlertCircle size={16} className="shrink-0" />
+                  <span>
+                    Rejecting permanently deletes this student&apos;s enrollment
+                    record, profile, and login account from the system. This
+                    cannot be undone.
+                  </span>
+                </p>
+              )}
 
               <label className="block text-xs font-semibold uppercase tracking-wider text-emerald-800">
                 Registrar remarks / denial reason
@@ -1289,6 +1328,11 @@ export default function ApplicationsPage() {
                   <>
                     <Lock size={14} />
                     Status finalized
+                  </>
+                ) : normalizeEnrollmentStatus(statusDraft) === "rejected" ? (
+                  <>
+                    <Trash2 size={14} />
+                    Reject &amp; remove
                   </>
                 ) : (
                   <>

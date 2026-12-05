@@ -188,21 +188,165 @@ export async function POST(request: Request) {
         {
           success: false,
           error:
-            "Select Enrolled or Denied. Pending is the default status and cannot be saved as an update.",
+            "Select Enrolled, Denied, or Reject. Pending is the default status and cannot be saved as an update.",
         },
         { status: 400 }
       );
     }
 
+    // Rejecting is a permanent removal. Delete the student's login account,
+    // enrollment records, and profiles immediately so the student disappears
+    // from every staff dashboard and from the admin user list.
     if (targetStatus === "rejected") {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "Rejected is no longer available. Use Denied when requirements are missing or unclear so the student can resubmit them.",
-        },
-        { status: 400 }
+      const studentEmail = await resolveStudentEmail(
+        supabaseAdmin,
+        applicationRecord
       );
+      const studentName = resolveStudentName(applicationRecord);
+      const userId = applicationRecord.user_id
+        ? String(applicationRecord.user_id)
+        : "";
+      const emailToDelete =
+        studentEmail ||
+        String(applicationRecord.email || "").trim().toLowerCase();
+
+      // Remove the auth account first so the student can no longer sign in.
+      if (userId) {
+        const { error: authDeleteError } =
+          await supabaseAdmin.auth.admin.deleteUser(userId);
+
+        if (
+          authDeleteError &&
+          !authDeleteError.message?.toLowerCase().includes("not found") &&
+          authDeleteError.status !== 404
+        ) {
+          console.error("Reject enrollment auth delete error:", authDeleteError);
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Could not remove the student's login account: ${authDeleteError.message}`,
+            },
+            { status: 500 }
+          );
+        }
+      }
+
+      const cleanupErrors: string[] = [];
+
+      const { error: idDeleteError } = await supabaseAdmin
+        .from("student_applications")
+        .delete()
+        .eq("id", applicationId);
+
+      if (idDeleteError) cleanupErrors.push(idDeleteError.message);
+
+      if (userId) {
+        const { error: userDeleteError } = await supabaseAdmin
+          .from("student_applications")
+          .delete()
+          .eq("user_id", userId);
+
+        if (userDeleteError) cleanupErrors.push(userDeleteError.message);
+
+        await supabaseAdmin.from("student_profiles").delete().eq("id", userId);
+        await supabaseAdmin.from("profiles").delete().eq("id", userId);
+      }
+
+      if (emailToDelete) {
+        // Use an exact match (not ilike): "_" in an email address is a SQL
+        // wildcard and could otherwise match a different student's record.
+        const { error: emailDeleteError } = await supabaseAdmin
+          .from("student_applications")
+          .delete()
+          .eq("email", emailToDelete);
+
+        if (emailDeleteError) cleanupErrors.push(emailDeleteError.message);
+      }
+
+      if (cleanupErrors.length > 0) {
+        console.error("Reject enrollment cleanup errors:", cleanupErrors);
+        return NextResponse.json(
+          {
+            success: false,
+            error: `The student's login was removed, but some enrollment records could not be deleted: ${cleanupErrors.join(
+              "; "
+            )}`,
+          },
+          { status: 500 }
+        );
+      }
+
+      const rejectActorType = isAdminRole(auth.role) ? "Admin" : "Staff";
+      const rejectActorEmail = auth.user.email || "";
+
+      after(async () => {
+        try {
+          let emailSent = false;
+          let emailError: string | null = null;
+
+          if (!walkIn && studentEmail) {
+            const emailConfigured = Boolean(getMailConfig());
+
+            if (!emailConfigured) {
+              emailError =
+                "The email service is not configured (SMTP credentials missing).";
+            } else {
+              try {
+                await sendEnrollmentStatusEmail({
+                  email: studentEmail,
+                  studentName,
+                  status: "rejected",
+                  remarks: targetRemark,
+                  section: null,
+                });
+                emailSent = true;
+              } catch (err: unknown) {
+                console.error("Rejection email dispatch error:", err);
+                emailError =
+                  err instanceof Error ? err.message : "SMTP sendMail error";
+              }
+            }
+          }
+
+          await logActivity({
+            userType: rejectActorType,
+            userEmail: rejectActorEmail,
+            action: `Rejected Enrollment Application: ${
+              studentEmail || emailToDelete || applicationId
+            }`,
+            details: {
+              applicationId,
+              previousStatus,
+              newStatus: "rejected",
+              studentEmail: studentEmail || emailToDelete || null,
+              studentName,
+              remarks: targetRemark || null,
+              accountRemoved: true,
+              emailSent,
+              emailError,
+              timestamp: now,
+            },
+          });
+        } catch (bgError) {
+          console.error("Background rejection task failed:", bgError);
+        }
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          applicationId,
+          status: "rejected",
+          statusLabel: getEnrollmentStatusLabel("rejected"),
+          registrar_remarks: targetRemark || null,
+          statusChanged: true,
+          removed: true,
+          emailQueued: !walkIn && Boolean(studentEmail),
+        },
+        message: walkIn
+          ? "Walk-in enrollment rejected and removed from the records."
+          : "Student rejected. The enrollment record, profile, and login account were removed from the system.",
+      });
     }
 
     const basePayload = {

@@ -49,7 +49,7 @@ const STATUS_THEME: Record<
     background: "#fef2f2",
     border: "#b91c1c",
     intro:
-      "After careful review, your enrollment application was not approved. Please see the registrar remarks below for the reason and the next steps you may take.",
+      "After careful review, your enrollment application was not approved. Please see the registrar remarks below for the reason. If you have questions, please contact the school registrar.",
   },
   pending: {
     color: "#78350f",
@@ -201,6 +201,7 @@ function buildEmailShell(params: {
   badge: string;
   intro: string;
   bodyHtml: string;
+  showAction?: boolean;
 }): string {
   return `
 <!DOCTYPE html>
@@ -230,6 +231,7 @@ function buildEmailShell(params: {
           <tr>
             <td style="padding: 32px 30px; background-color: #ffffff;">
               ${params.bodyHtml}
+              ${params.showAction === false ? "" : `
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
                 <tr>
                   <td align="center">
@@ -238,7 +240,7 @@ function buildEmailShell(params: {
                     </a>
                   </td>
                 </tr>
-              </table>
+              </table>`}
               <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #4b5563;">
                 If you have questions about this update, please visit the school registrar or contact the school office.
               </p>
@@ -352,6 +354,8 @@ export async function sendEnrollmentStatusEmail(params: {
     badge: "ENROLLMENT STATUS UPDATE",
     intro: theme.intro,
     bodyHtml,
+    // A rejected account is removed, so there is no portal to link to.
+    showAction: params.status !== "rejected",
   });
 
   const textLines = [
@@ -378,7 +382,23 @@ export async function sendEnrollmentStatusEmail(params: {
     textLines.push("", "Registrar remarks:", params.remarks);
   }
 
-  textLines.push("", `View your enrollment: ${appLoginUrl()}`, "", "Anselmo A. Sandoval Memorial National High School", "Mabini, Batangas • DepEd Region IV-A CALABARZON");
+  if (params.status === "rejected") {
+    textLines.push(
+      "",
+      "If you have questions about this decision, please contact the school registrar.",
+      "",
+      "Anselmo A. Sandoval Memorial National High School",
+      "Mabini, Batangas • DepEd Region IV-A CALABARZON"
+    );
+  } else {
+    textLines.push(
+      "",
+      `View your enrollment: ${appLoginUrl()}`,
+      "",
+      "Anselmo A. Sandoval Memorial National High School",
+      "Mabini, Batangas • DepEd Region IV-A CALABARZON"
+    );
+  }
 
   await sendMail({
     to: params.email,
