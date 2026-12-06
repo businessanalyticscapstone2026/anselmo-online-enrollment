@@ -14,6 +14,7 @@ import {
   isValidClusterForTrack,
 } from "@/lib/clusters";
 import {
+  COLLEGE_COURSES,
   DISTANCE_LEARNING_MODALITIES,
   SPECIAL_NEEDS_DETAILS,
   SPECIAL_NEEDS_DIAGNOSES,
@@ -1144,19 +1145,34 @@ function FormContent() {
                   maxLength={12}
                   title="Enter the 12-digit LRN if applicable."
                 />
-                <FormInput
-                  label="WHAT COURSE DO YOU WANT TO TAKE IN COLLEGE?"
-                  placeholder="e.g., Bachelor of Science in Computer Science"
-                  value={collegeCourse}
-                  onChange={(e) =>
-                    setCollegeCourse(
-                      keepTextAndNumberCharacters(e.target.value, 200)
-                    )
-                  }
-                  required
-                  minLength={2}
-                  maxLength={200}
-                />
+                <div className="min-w-0">
+                  <label
+                    htmlFor="college-course"
+                    className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-700"
+                  >
+                    WHAT COURSE DO YOU WANT TO TAKE IN COLLEGE?{" "}
+                    <span className="text-red-600">*</span>
+                  </label>
+                  <select
+                    id="college-course"
+                    value={collegeCourse}
+                    onChange={(e) => setCollegeCourse(e.target.value)}
+                    required
+                    className="portal-input"
+                    aria-label="What course do you want to take in college?"
+                  >
+                    <option value="">Select College Course</option>
+                    {collegeCourse &&
+                      !COLLEGE_COURSES.includes(collegeCourse) && (
+                        <option value={collegeCourse}>{collegeCourse}</option>
+                      )}
+                    {COLLEGE_COURSES.map((course) => (
+                      <option key={course} value={course}>
+                        {course}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </section>
 

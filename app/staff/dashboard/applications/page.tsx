@@ -6,10 +6,13 @@ import {
   getEnrollmentStatusLabel,
   isFinalEnrollmentStatus,
   normalizeEnrollmentStatus,
+  type EnrollmentStatus,
 } from "@/lib/enrollmentStatus";
 import { supabase } from "@/lib/supabaseClient";
 import { filterVisibleApplications } from "@/lib/applicationVisibility";
 import { isWalkInRecord } from "@/lib/walkInEnrollment";
+import ConfirmDialog from "@/app/_components/ConfirmDialog";
+import NoticeDialog from "@/app/_components/NoticeDialog";
 import {
   Search,
   RefreshCw,
@@ -241,6 +244,12 @@ export default function ApplicationsPage() {
   const [statusSaving, setStatusSaving] = useState(false);
   const [statusError, setStatusError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const [rejectRequest, setRejectRequest] = useState<{
+    id: string;
+    targetStatus: EnrollmentStatus;
+    targetRemark: string;
+  } | null>(null);
+  const [rejectSuccess, setRejectSuccess] = useState(false);
 
   const load = useCallback(
     async (
@@ -303,37 +312,11 @@ export default function ApplicationsPage() {
     setStatusMessage("");
   };
 
-  const saveStatus = async () => {
-    if (!statusTarget || statusSaving) return;
-
-    if (isStatusFinalized(statusTarget)) {
-      setStatusError(
-        "This enrollment status has already been finalized and can no longer be changed."
-      );
-      return;
-    }
-
-    const id = String(statusTarget.id);
-    const targetStatus = normalizeEnrollmentStatus(statusDraft);
-    const targetRemark = statusRemarks.trim();
-
-    if (targetStatus === "pending") {
-      setStatusError(
-        "Select Enrolled, Denied, or Reject to update the enrollment status."
-      );
-      return;
-    }
-
-    if (targetStatus === "rejected") {
-      const confirmed =
-        typeof window !== "undefined" &&
-        window.confirm(
-          "Reject this student? This permanently deletes their enrollment record, profile, and login account from the system. This cannot be undone."
-        );
-
-      if (!confirmed) return;
-    }
-
+  const performStatusUpdate = async (
+    id: string,
+    targetStatus: EnrollmentStatus,
+    targetRemark: string
+  ) => {
     setStatusSaving(true);
     setStatusError("");
     setStatusMessage("");
@@ -391,12 +374,7 @@ export default function ApplicationsPage() {
         setStatusRemarks("");
         setStatusMessage("");
         void load(false, statusFilter);
-
-        if (typeof window !== "undefined") {
-          window.alert(
-            "Student rejected. Their enrollment record, profile, and login account were removed from the system."
-          );
-        }
+        setRejectSuccess(true);
 
         return;
       }
@@ -462,6 +440,37 @@ export default function ApplicationsPage() {
     } finally {
       setStatusSaving(false);
     }
+  };
+
+  const saveStatus = async () => {
+    if (!statusTarget || statusSaving) return;
+
+    if (isStatusFinalized(statusTarget)) {
+      setStatusError(
+        "This enrollment status has already been finalized and can no longer be changed."
+      );
+      return;
+    }
+
+    const id = String(statusTarget.id);
+    const targetStatus = normalizeEnrollmentStatus(statusDraft);
+    const targetRemark = statusRemarks.trim();
+
+    if (targetStatus === "pending") {
+      setStatusError(
+        "Select Enrolled, Denied, or Reject to update the enrollment status."
+      );
+      return;
+    }
+
+    // Rejecting is permanent, so show an in-app confirmation dialog first
+    // instead of deleting immediately.
+    if (targetStatus === "rejected") {
+      setRejectRequest({ id, targetStatus, targetRemark });
+      return;
+    }
+
+    await performStatusUpdate(id, targetStatus, targetRemark);
   };
 
   useEffect(() => {
@@ -1343,6 +1352,31 @@ export default function ApplicationsPage() {
               </button>
             </div>
           </div>
+
+          <ConfirmDialog
+            open={rejectRequest !== null}
+            title="Reject this student?"
+            message="This permanently deletes their enrollment record, profile, and login account from the system. This action cannot be undone."
+            confirmLabel="Reject & remove"
+            cancelLabel="Cancel"
+            icon={<Trash2 className="h-6 w-6" />}
+            zIndexClass="z-[80]"
+            onConfirm={() => {
+              const request = rejectRequest;
+              setRejectRequest(null);
+
+              if (request) {
+                void performStatusUpdate(
+                  request.id,
+                  request.targetStatus,
+                  request.targetRemark
+                );
+              }
+            }}
+            onCancel={() => {
+              if (!statusSaving) setRejectRequest(null);
+            }}
+          />
         </div>
       )}
 
@@ -1392,6 +1426,15 @@ export default function ApplicationsPage() {
           </div>
         </div>
       )}
+
+      <NoticeDialog
+        open={rejectSuccess}
+        title="Enrollment rejected"
+        message="Student rejected. Their enrollment record, profile, and login account were removed from the system."
+        buttonLabel="Done"
+        zIndexClass="z-[80]"
+        onClose={() => setRejectSuccess(false)}
+      />
     </div>
   );
 }

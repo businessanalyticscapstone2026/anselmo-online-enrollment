@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 
 export default function ConfirmDialog({
@@ -8,6 +9,8 @@ export default function ConfirmDialog({
   message,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
+  icon,
+  zIndexClass = "z-[60]",
   onConfirm,
   onCancel,
 }: {
@@ -16,6 +19,8 @@ export default function ConfirmDialog({
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  icon?: ReactNode;
+  zIndexClass?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -23,8 +28,13 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 sm:p-6"
-      onClick={onCancel}
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/70 p-4 sm:p-6`}
+      onClick={(event) => {
+        // Prevent the click from also closing a parent modal that rendered
+        // this dialog (for example, the enrollment status editor).
+        event.stopPropagation();
+        onCancel();
+      }}
     >
       <div
         role="dialog"
@@ -35,7 +45,7 @@ export default function ConfirmDialog({
       >
         <div className="flex flex-col items-center px-6 pt-6 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-            <LogOut className="h-6 w-6" />
+            {icon ?? <LogOut className="h-6 w-6" />}
           </span>
           <h2 className="mt-4 text-lg font-extrabold text-emerald-950">
             {title}
