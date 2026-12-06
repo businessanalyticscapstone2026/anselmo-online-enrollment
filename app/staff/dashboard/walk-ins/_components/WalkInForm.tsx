@@ -284,6 +284,13 @@ function textValue(value: string, maxLength = 150): string {
     .slice(0, maxLength);
 }
 
+function barangayValue(value: string, maxLength = 150): string {
+  return value
+    .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9.,'’/&\-\s]/g, "")
+    .toUpperCase()
+    .slice(0, maxLength);
+}
+
 function digitsValue(value: string, maxLength: number): string {
   return value.replace(/\D/g, "").slice(0, maxLength);
 }
@@ -1040,7 +1047,7 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                       setAddress(
                         "currentAddress",
                         "barangay",
-                        textValue(event.target.value)
+                        barangayValue(event.target.value)
                       )
                     }
                     className={
@@ -1193,7 +1200,7 @@ export default function WalkInForm({ mode, recordId, initialRecord }: Props) {
                       setAddress(
                         "permanentAddress",
                         "barangay",
-                        textValue(event.target.value)
+                        barangayValue(event.target.value)
                       )
                     }
                     className={

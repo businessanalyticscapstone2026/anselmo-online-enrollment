@@ -27,11 +27,11 @@ const GENDER_OPTIONS = [
 ] as const;
 
 const LAST_SCHOOL_OPTIONS = [
-  "Aplonario National High School",
-  "Mabini College of Batangas",
+  "Anselmo A. Sandoval Memorial National High School",
+  "Mabini National High School",
+  "Apolinario Mabini National High School",
   "Saint Francis Academy",
-  "St. Lucrecia's",
-  "Sta. Fe Integrated School",
+  "Santa Fe Integrated School, Inc.",
   "Other",
 ] as const;
 
