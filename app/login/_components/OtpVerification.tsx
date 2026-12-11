@@ -38,6 +38,9 @@ export function OtpVerification({
   const [notice, setNotice] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [lockedSeconds, setLockedSeconds] = useState(0);
+  const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(
+    null
+  );
   const autoSentRef = useRef(false);
 
   const sendCode = useCallback(async () => {
@@ -63,16 +66,23 @@ export function OtpVerification({
         }
 
         const retryAfterSeconds = Number(result.retryAfterSeconds);
-
-        if (
+        const remainingAttempts = Number(result.attemptsRemaining);
+        const locked =
           response.status === 429 &&
           Number.isFinite(retryAfterSeconds) &&
-          retryAfterSeconds > 0
-        ) {
+          retryAfterSeconds > 0;
+
+        if (locked) {
           setLockedSeconds(Math.ceil(retryAfterSeconds));
+          setAttemptsRemaining(0);
+          setError("");
+        } else {
+          if (Number.isFinite(remainingAttempts) && remainingAttempts >= 0) {
+            setAttemptsRemaining(remainingAttempts);
+          }
+          setError(message);
         }
 
-        setError(message);
         return;
       }
 
@@ -81,6 +91,7 @@ export function OtpVerification({
         }. Check your inbox and spam folder.`
       );
       setLockedSeconds(0);
+      setAttemptsRemaining(null);
       setCooldown(60);
     } catch (sendError) {
       console.error("OTP send error:", sendError);
@@ -145,16 +156,23 @@ export function OtpVerification({
         }
 
         const retryAfterSeconds = Number(result.retryAfterSeconds);
-
-        if (
+        const remainingAttempts = Number(result.attemptsRemaining);
+        const locked =
           response.status === 429 &&
           Number.isFinite(retryAfterSeconds) &&
-          retryAfterSeconds > 0
-        ) {
+          retryAfterSeconds > 0;
+
+        if (locked) {
           setLockedSeconds(Math.ceil(retryAfterSeconds));
+          setAttemptsRemaining(0);
+          setError("");
+        } else {
+          if (Number.isFinite(remainingAttempts) && remainingAttempts >= 0) {
+            setAttemptsRemaining(remainingAttempts);
+          }
+          setError(message);
         }
 
-        setError(message);
         return;
       }
 
@@ -184,7 +202,21 @@ export function OtpVerification({
         </p>
       </div>
 
-      {error && (
+      {lockedSeconds > 0 && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="mb-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
+        >
+          <AlertCircle size={16} className="shrink-0" />
+          <span>
+            Too many incorrect verification codes. Please wait{" "}
+            <strong>{formatWait(lockedSeconds)}</strong> before trying again.
+          </span>
+        </div>
+      )}
+
+      {error && lockedSeconds <= 0 && (
         <div
           role="alert"
           className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
@@ -194,7 +226,7 @@ export function OtpVerification({
         </div>
       )}
 
-      {notice && !error && (
+      {notice && !error && lockedSeconds <= 0 && (
         <div
           role="status"
           className="mb-4 flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
@@ -217,13 +249,25 @@ export function OtpVerification({
             autoFocus
             maxLength={6}
             value={code}
+            disabled={verifying || lockedSeconds > 0}
             onChange={(event) =>
               setCode(event.target.value.replace(/\D+/g, "").slice(0, 6))
             }
             placeholder="000000"
-            className="w-full rounded-lg border border-emerald-200 bg-white py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-emerald-950 outline-none placeholder:text-emerald-700 focus:border-emerald-200 sm:py-4 sm:text-3xl lg:py-3 lg:text-2xl"
+            className="w-full rounded-lg border border-emerald-200 bg-white py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-emerald-950 outline-none placeholder:text-emerald-700 focus:border-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 sm:py-4 sm:text-3xl lg:py-3 lg:text-2xl"
           />
         </label>
+
+        {!error &&
+          attemptsRemaining !== null &&
+          attemptsRemaining > 0 &&
+          lockedSeconds <= 0 && (
+            <p className="text-center text-[11px] font-semibold text-amber-700 sm:text-xs lg:text-[11px]">
+              {attemptsRemaining} attempt
+              {attemptsRemaining === 1 ? "" : "s"} remaining before a 5-minute
+              lockout.
+            </p>
+          )}
 
         <button
           type="submit"

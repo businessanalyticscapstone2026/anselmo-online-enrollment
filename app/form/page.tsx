@@ -324,17 +324,17 @@ function FormContent() {
   const [lastName, setLastName] = useState(() =>
     keepNameCharacters(
       stringValue(savedDraft?.lastName) ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem("studentLastName") || ""
-          : "")
+      (typeof window !== "undefined"
+        ? localStorage.getItem("studentLastName") || ""
+        : "")
     )
   );
   const [firstName, setFirstName] = useState(() =>
     keepNameCharacters(
       stringValue(savedDraft?.firstName) ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem("studentFirstName") || ""
-          : "")
+      (typeof window !== "undefined"
+        ? localStorage.getItem("studentFirstName") || ""
+        : "")
     )
   );
   const [middleName, setMiddleName] = useState(() =>
@@ -346,9 +346,9 @@ function FormContent() {
   const [email, setEmail] = useState(() =>
     keepEmailCharacters(
       stringValue(savedDraft?.email) ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem("studentEmail") || ""
-          : "")
+      (typeof window !== "undefined"
+        ? localStorage.getItem("studentEmail") || ""
+        : "")
     )
   );
   const [dob, setDob] = useState(() => stringValue(savedDraft?.dob));
@@ -1753,7 +1753,7 @@ function FormContent() {
                       className="portal-input"
                       aria-label="Last school attended"
                     >
-                      <option value="">Select School (Optional)</option>
+                      <option value="">Select School</option>
                       {LAST_SCHOOL_OPTIONS.map((school) => (
                         <option key={school} value={school}>
                           {school}

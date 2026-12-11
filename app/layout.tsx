@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IdleLogout } from "./_components/IdleLogout";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col overflow-x-clip bg-[#eaf5ec] text-[#06281b]">
+        <IdleLogout />
         {children}
       </body>
     </html>

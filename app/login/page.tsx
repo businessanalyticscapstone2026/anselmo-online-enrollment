@@ -24,6 +24,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   session: "Your session has expired. Please sign in again.",
   unauthorized: "This account is not authorized to access that portal.",
   mfa: "Please complete the verification step to continue.",
+  idle: "You were signed out after 10 minutes of inactivity. Please sign in again.",
 };
 
 // Failed credential policy: four warnings, then a five-minute lockout.

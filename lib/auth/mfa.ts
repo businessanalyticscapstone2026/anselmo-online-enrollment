@@ -8,12 +8,19 @@ import type { MfaArea } from "./mfaToken";
 export class MfaError extends Error {
   status: number;
   retryAfterSeconds?: number;
+  attemptsRemaining?: number;
 
-  constructor(message: string, status = 400, retryAfterSeconds?: number) {
+  constructor(
+    message: string,
+    status = 400,
+    retryAfterSeconds?: number,
+    attemptsRemaining?: number
+  ) {
     super(message);
     this.name = "MfaError";
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.attemptsRemaining = attemptsRemaining;
   }
 }
 
@@ -80,7 +87,7 @@ const AREA_POLICY: Record<
   },
   admin: {
     ttlSeconds: 5 * 60,
-    maxAttempts: 3,
+    maxAttempts: 5,
     maxPerHour: 4,
     lockoutSeconds: 5 * 60,
     label: "ICT Admin Portal",
@@ -116,7 +123,8 @@ function lockoutError(remainingSeconds: number): MfaError {
       minutes === 1 ? "" : "s"
     }.`,
     429,
-    remainingSeconds
+    remainingSeconds,
+    0
   );
 }
 
@@ -692,8 +700,10 @@ export async function verifyOtpForArea(params: {
     const remaining = Math.max(0, policy.maxAttempts - nextAttempts);
 
     throw new MfaError(
-      `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
-      400
+      `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining before a 5-minute lockout.`,
+      400,
+      undefined,
+      remaining
     );
   }
 

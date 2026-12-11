@@ -95,6 +95,7 @@ export async function POST(request: Request) {
           success: false,
           error: error.message,
           retryAfterSeconds: error.retryAfterSeconds,
+          attemptsRemaining: error.attemptsRemaining,
         },
         {
           status: error.status,

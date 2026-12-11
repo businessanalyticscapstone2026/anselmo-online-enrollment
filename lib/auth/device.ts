@@ -17,8 +17,38 @@ const DEVICE_TTL_SECONDS = 60 * 10;
 const DEVICE_TRUST_DAYS = 180;
 const DEVICE_MAX_ATTEMPTS = 5;
 const DEVICE_RESEND_SECONDS = 60;
+const DEVICE_LOCKOUT_SECONDS = 5 * 60;
 
 type DbError = { code?: string; message?: string } | null;
+
+type DeviceAttemptRow = {
+  attempts: number;
+  consumed_at: string | null;
+};
+
+function deviceLockoutRemainingSeconds(
+  row: DeviceAttemptRow | null
+): number {
+  if (!row || !row.consumed_at) return 0;
+  if (Number(row.attempts) < DEVICE_MAX_ATTEMPTS) return 0;
+
+  const lockStart = Date.parse(row.consumed_at);
+
+  if (!Number.isFinite(lockStart)) return 0;
+
+  return Math.max(
+    0,
+    Math.ceil((lockStart + DEVICE_LOCKOUT_SECONDS * 1000 - Date.now()) / 1000)
+  );
+}
+
+function deviceLockoutMessage(remainingSeconds: number): string {
+  const minutes = Math.max(1, Math.ceil(remainingSeconds / 60));
+
+  return `Too many incorrect verification codes. Please try again in ${minutes} minute${
+    minutes === 1 ? "" : "s"
+  }.`;
+}
 
 export class DeviceError extends Error {
   status: number;
@@ -189,6 +219,39 @@ export async function checkDevice(params: {
     }
   }
 
+  const { data: latestChallenge, error: latestError } = await supabase
+    .from("device_verification_challenges")
+    .select("attempts, consumed_at")
+    .eq("user_id", params.userId)
+    .eq("area", params.area)
+    .eq("device_hash", deviceHash)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestError) {
+    if (isMissingTableError(latestError)) {
+      throw deviceNotConfiguredError();
+    }
+
+    throw new DeviceError(
+      "Unable to check this device right now. Please try again.",
+      500
+    );
+  }
+
+  const lockoutRemaining = deviceLockoutRemainingSeconds(
+    latestChallenge as DeviceAttemptRow | null
+  );
+
+  if (lockoutRemaining > 0) {
+    throw new DeviceError(
+      deviceLockoutMessage(lockoutRemaining),
+      429,
+      lockoutRemaining
+    );
+  }
+
   const { data: recentChallenge, error: recentError } = await supabase
     .from("device_verification_challenges")
     .select("created_at")
@@ -300,9 +363,42 @@ export async function verifyDevice(params: {
   const deviceHash = hashDeviceId(params.deviceId);
   const now = new Date();
 
+  const { data: latestChallenge, error: lockoutLookupError } = await supabase
+    .from("device_verification_challenges")
+    .select("attempts, consumed_at")
+    .eq("user_id", params.userId)
+    .eq("area", params.area)
+    .eq("device_hash", deviceHash)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (lockoutLookupError) {
+    if (isMissingTableError(lockoutLookupError)) {
+      throw deviceNotConfiguredError();
+    }
+
+    throw new DeviceError(
+      "Unable to verify this device right now. Please try again.",
+      500
+    );
+  }
+
+  const lockoutRemaining = deviceLockoutRemainingSeconds(
+    latestChallenge as DeviceAttemptRow | null
+  );
+
+  if (lockoutRemaining > 0) {
+    throw new DeviceError(
+      deviceLockoutMessage(lockoutRemaining),
+      429,
+      lockoutRemaining
+    );
+  }
+
   const { data: challenge, error } = await supabase
     .from("device_verification_challenges")
-    .select("id, code_hash, attempts, expires_at")
+    .select("id, code_hash, attempts, expires_at, consumed_at")
     .eq("user_id", params.userId)
     .eq("area", params.area)
     .eq("device_hash", deviceHash)
@@ -333,10 +429,21 @@ export async function verifyDevice(params: {
   const attempts = Number(challenge.attempts) || 0;
 
   if (attempts >= DEVICE_MAX_ATTEMPTS) {
+    const consumedAt = challenge.consumed_at
+      ? String(challenge.consumed_at)
+      : now.toISOString();
+
+    if (!challenge.consumed_at) {
+      await supabase
+        .from("device_verification_challenges")
+        .update({ consumed_at: consumedAt })
+        .eq("id", challenge.id);
+    }
+
     throw new DeviceError(
-      "Too many incorrect codes. Request a new code.",
+      deviceLockoutMessage(DEVICE_LOCKOUT_SECONDS),
       429,
-      300
+      DEVICE_LOCKOUT_SECONDS
     );
   }
 
@@ -349,24 +456,28 @@ export async function verifyDevice(params: {
 
   if (!safeEqual(expected, String(challenge.code_hash))) {
     const nextAttempts = attempts + 1;
+    const reachedLimit = nextAttempts >= DEVICE_MAX_ATTEMPTS;
 
     await supabase
       .from("device_verification_challenges")
-      .update({ attempts: nextAttempts })
+      .update({
+        attempts: reachedLimit ? DEVICE_MAX_ATTEMPTS : nextAttempts,
+        consumed_at: reachedLimit ? now.toISOString() : null,
+      })
       .eq("id", challenge.id);
 
-    const remaining = DEVICE_MAX_ATTEMPTS - nextAttempts;
-
-    if (remaining <= 0) {
+    if (reachedLimit) {
       throw new DeviceError(
-        "Too many incorrect codes. Request a new code.",
+        deviceLockoutMessage(DEVICE_LOCKOUT_SECONDS),
         429,
-        300
+        DEVICE_LOCKOUT_SECONDS
       );
     }
 
+    const remaining = DEVICE_MAX_ATTEMPTS - nextAttempts;
+
     throw new DeviceError(
-      `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
+      `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining before a 5-minute lockout.`,
       400
     );
   }

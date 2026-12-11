@@ -41,6 +41,7 @@ export function DeviceVerification({
     `A 6-digit device verification code was sent to ${email}. Check your inbox and spam folder.`
   );
   const [cooldown, setCooldown] = useState(Math.max(0, initialCooldown));
+  const [lockedSeconds, setLockedSeconds] = useState(0);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -51,6 +52,16 @@ export function DeviceVerification({
 
     return () => clearTimeout(timer);
   }, [cooldown]);
+
+  useEffect(() => {
+    if (lockedSeconds <= 0) return;
+
+    const timer = setTimeout(() => {
+      setLockedSeconds((value) => Math.max(0, value - 1));
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [lockedSeconds]);
 
   async function getAccessToken(): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
@@ -84,7 +95,19 @@ export function DeviceVerification({
           return;
         }
 
-        setError(message);
+        const retryAfterSeconds = Number(result.retryAfterSeconds);
+        const locked =
+          response.status === 429 &&
+          Number.isFinite(retryAfterSeconds) &&
+          retryAfterSeconds > 0;
+
+        if (locked) {
+          setLockedSeconds(Math.ceil(retryAfterSeconds));
+          setError("");
+        } else {
+          setError(message);
+        }
+
         return;
       }
 
@@ -148,7 +171,19 @@ export function DeviceVerification({
           return;
         }
 
-        setError(message);
+        const retryAfterSeconds = Number(result.retryAfterSeconds);
+        const locked =
+          response.status === 429 &&
+          Number.isFinite(retryAfterSeconds) &&
+          retryAfterSeconds > 0;
+
+        if (locked) {
+          setLockedSeconds(Math.ceil(retryAfterSeconds));
+          setError("");
+        } else {
+          setError(message);
+        }
+
         return;
       }
 
@@ -190,7 +225,21 @@ export function DeviceVerification({
         </span>
       </div>
 
-      {error && (
+      {lockedSeconds > 0 && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="mb-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
+        >
+          <AlertCircle size={16} className="shrink-0" />
+          <span>
+            Too many incorrect device verification codes. Please wait{" "}
+            <strong>{formatWait(lockedSeconds)}</strong> before trying again.
+          </span>
+        </div>
+      )}
+
+      {error && lockedSeconds <= 0 && (
         <div
           role="alert"
           className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
@@ -200,7 +249,7 @@ export function DeviceVerification({
         </div>
       )}
 
-      {notice && !error && (
+      {notice && !error && lockedSeconds <= 0 && (
         <div
           role="status"
           className="mb-4 flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 sm:p-4 sm:text-sm lg:mb-3 lg:p-2.5 lg:text-xs"
@@ -223,20 +272,25 @@ export function DeviceVerification({
             autoFocus
             maxLength={6}
             value={code}
+            disabled={verifying || lockedSeconds > 0}
             onChange={(event) =>
               setCode(event.target.value.replace(/\D+/g, "").slice(0, 6))
             }
             placeholder="000000"
-            className="w-full rounded-lg border border-emerald-200 bg-white py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-emerald-950 outline-none placeholder:text-emerald-700 focus:border-emerald-200 sm:py-4 sm:text-3xl lg:py-3 lg:text-2xl"
+            className="w-full rounded-lg border border-emerald-200 bg-white py-3.5 text-center text-2xl font-bold tracking-[0.5em] text-emerald-950 outline-none placeholder:text-emerald-700 focus:border-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 sm:py-4 sm:text-3xl lg:py-3 lg:text-2xl"
           />
         </label>
 
         <button
           type="submit"
-          disabled={verifying || sending}
+          disabled={verifying || sending || lockedSeconds > 0}
           className="w-full rounded-lg bg-yellow-300 py-3.5 text-sm font-extrabold text-emerald-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60 sm:py-4 sm:text-base lg:py-3 lg:text-sm"
         >
-          {verifying ? "Verifying device..." : "Trust This Device & Continue"}
+          {lockedSeconds > 0
+            ? `Try again in ${formatWait(lockedSeconds)}`
+            : verifying
+              ? "Verifying device..."
+              : "Trust This Device & Continue"}
         </button>
       </form>
 
@@ -244,15 +298,19 @@ export function DeviceVerification({
         <button
           type="button"
           onClick={resendCode}
-          disabled={sending || cooldown > 0 || verifying}
+          disabled={
+            sending || cooldown > 0 || verifying || lockedSeconds > 0
+          }
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm lg:text-xs"
         >
           <RefreshCw size={13} className={sending ? "animate-spin" : undefined} />
-          {cooldown > 0
-            ? `Resend code in ${formatWait(cooldown)}`
-            : sending
-              ? "Sending new code..."
-              : "Resend code"}
+          {lockedSeconds > 0
+            ? `Try again in ${formatWait(lockedSeconds)}`
+            : cooldown > 0
+              ? `Resend code in ${formatWait(cooldown)}`
+              : sending
+                ? "Sending new code..."
+                : "Resend code"}
         </button>
 
         <button
